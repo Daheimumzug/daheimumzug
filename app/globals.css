@@ -474,3 +474,19 @@ textarea{resize:vertical;min-height:110px}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+
+.plan-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.plan-actions .secondary-button{min-height:48px;flex:1 1 auto}
+.plan-body .plan-status{margin:10px 0 0}
+.start-over{display:block;margin:14px auto 0}
+#photo-fields{position:relative}
+input#photos{margin:0;position:absolute;left:0;top:0;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;overflow:hidden;clip-path:inset(50%)}
+.photo-button{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;border:1.5px dashed #7F9AA1;border-radius:12px;background:var(--white);font-weight:600;cursor:pointer;margin-bottom:18px}
+.photo-button .drawing{width:46px;height:37px;flex:none}
+.photo-button small{display:block;font-weight:400;font-size:.88rem;color:var(--muted)}
+.photo-input:focus-visible+.photo-button{outline:3px solid var(--petrol);outline-offset:4px}
+@media print{
+  .site-header,.calc-top,.scene,.result-block,.result-action,.price-context,.plan-actions,.plan-status,.start-over,.plan summary{display:none!important}
+  .plan{border:0}
+  .todo li{break-inside:avoid}
+}

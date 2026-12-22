@@ -124,9 +124,10 @@
   let otherText = '';
   let previousAt = 'art';
   let completed = new Set();
+  let planDone = new Set();
   let trail = [];
   let index = 0;
-  const session = Math.random().toString(36).slice(2);
+  let session = Math.random().toString(36).slice(2);
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const view = $('view');
   const has = (obj,key) => Object.prototype.hasOwnProperty.call(obj,key);
@@ -661,7 +662,7 @@
       } else {
         label=days===0?'Am vereinbarten Termin':days===1?'Am Vortag':days===7?'Eine Woche vorher':days===14?'Zwei Wochen vorher':'Vier Wochen vorher';
       }
-      return `<li><label><input type="checkbox"><span><time${datetime}>${label}</time>${text}</span></label></li>`;
+      return `<li><label><input type="checkbox" data-todo="${days}"${planDone.has(days)?' checked':''}><span><time${datetime}>${label}</time>${text}</span></label></li>`;
     }).join('');
     const summary=[
       serviceName(),
@@ -678,6 +679,11 @@
       <h2>Ihre nächsten Schritte</h2>
       ${!fixed?'<p>Die Termine richten sich nach Ihrem späteren Wunschtag.</p>':''}
       <ul class="todo">${list}</ul>
+      <div class="plan-actions">
+        <button type="button" class="secondary-button" data-plan="print">Drucken oder als PDF speichern</button>
+        <button type="button" class="secondary-button" data-plan="share">Teilen</button>
+      </div>
+      <p class="plan-status" id="plan-status" role="status"></p>
     </div></details>`;
   }
 
@@ -704,7 +710,8 @@
     </section>
     <button type="button" class="main-button result-action" id="request">Fotos schicken, Festpreis bekommen${arrow()}</button>
     ${plan()}
-    <p class="draft-note">Entwurf mit Beispielpreisen · Entfernung geschätzt</p>`;
+    <p class="draft-note">Entwurf mit Beispielpreisen · Entfernung geschätzt</p>
+    <button type="button" class="text-button start-over" id="restart">Neu beginnen</button>`;
   }
 
   function requestPage() {
@@ -722,7 +729,8 @@
           ${[['Fotos','camera'],['Videoanruf','video'],['Besichtigung','home']].map(([n,p])=>`<button type="button" class="mode-btn" data-mode="${n}" ${pressed(contact.mode===n)}>${icon(p)}<span>${n}</span></button>`).join('')}
         </div>
         <div id="photo-fields"${contact.mode==='Fotos'?'':' hidden'}>
-          <label class="field">Fotos auswählen <em>(optional)</em><input type="file" id="photos" accept="image/*" multiple></label>
+          <input type="file" id="photos" class="photo-input" accept="image/*" multiple aria-describedby="photo-count">
+          <label class="photo-button" for="photos">${icon('camera')}<span>Fotos auswählen<small id="photo-count" role="status">Optional, mehrere möglich</small></span></label>
         </div>
         <label class="field">Möchten Sie uns noch etwas sagen? <em>(optional)</em>
           <textarea id="contact-notes" maxlength="1500" placeholder="z. B. enge Treppe, Schlüssel beim Nachbarn">${esc(contact.notes)}</textarea>
@@ -730,6 +738,25 @@
         <p class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg><span>Ihre Anfrage geht nur an uns, nicht an andere Firmen.</span></p>
         <button type="submit" class="main-button full">Anfrage abschicken${arrow()}</button>
       </form>`;
+  }
+
+  async function sharePlan() {
+    const plan=view.querySelector('.plan-body');
+    const text=['Mein Umzugsplan',plan.querySelector('p').innerText,'',
+      `Richtpreis: ${currentPrice()}, inklusive MwSt., unverbindlich`,'',
+      ...Array.from(plan.querySelectorAll('.todo label'),l => `${l.querySelector('input').checked?'✓':'○'} ${l.querySelector('time').textContent}: ${l.querySelector('time').nextSibling.textContent}`)
+    ].join('\n');
+    const status=$('plan-status');
+    try {
+      if (navigator.share) {
+        await navigator.share({title:'Mein Umzugsplan',text});
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      status.textContent='Der Plan ist kopiert. Sie können ihn jetzt überall einfügen.';
+    } catch (e) {
+      if (e.name!=='AbortError') status.textContent='Teilen hat nicht geklappt. Bitte nutzen Sie „Drucken“.';
+    }
   }
 
   function confirmationPage() {
@@ -807,6 +834,7 @@
       }
     }
     previousAt=at;
+    save();
   }
 
   function snapshot() {
@@ -819,6 +847,41 @@
 
   function restoreState(saved) {
     S={...saved,it:Object.assign(Object.create(null),saved.it),mz:Object.assign(Object.create(null),saved.mz)};
+  }
+
+  // Answers survive a reload in this tab. Name, phone and notes are never stored.
+  const STORE='daheim-1';
+  function save() {
+    try {
+      if (trail.length) trail[index]=snapshot();
+      sessionStorage.setItem(STORE,JSON.stringify({session,index,trail,otherText,planDone:[...planDone]}));
+    } catch (_) {}
+  }
+  function resume() {
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(STORE));
+      const here=history.state;
+      const frame=saved && here?.daheim===saved.session && saved.trail[here.index];
+      if (!frame) return false;
+      // Everything is prepared first, so a damaged entry changes nothing.
+      const current=saved.trail[saved.index]||frame;
+      const state={...initialState(),...current.state};
+      session=saved.session;
+      trail=saved.trail;
+      index=here.index;
+      restoreState(state);
+      completed=new Set(current.completed);
+      planDone=new Set(saved.planDone);
+      otherText=saved.otherText||'';
+      at=frame.at;
+      editTarget=frame.editTarget;
+      directRequest=frame.directRequest;
+      monthOffset=frame.monthOffset;
+      if ((at==='pr' && !ready()) || (!['art','req','done'].includes(at) && !way().includes(at))) at='art';
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function remember() {
@@ -996,6 +1059,19 @@
     if (t.id==='contact-notes') contact.notes=t.value;
   });
 
+  view.addEventListener('change',e=>{
+    const t=e.target;
+    if (t.dataset.todo!==undefined) {
+      if (t.checked) planDone.add(Number(t.dataset.todo));
+      else planDone.delete(Number(t.dataset.todo));
+      save();
+    }
+    if (t.id==='photos') {
+      const n=t.files.length;
+      $('photo-count').textContent=n ? (n===1?'1 Foto ausgewählt':n+' Fotos ausgewählt') : 'Optional, mehrere möglich';
+    }
+  });
+
   view.addEventListener('click',e=>{
     const b=e.target.closest('button');
     if (!b || b.disabled || !view.contains(b)) return;
@@ -1053,6 +1129,14 @@
       navigate(d.edit,'pr');
       return;
     }
+    if (d.plan==='print') {
+      window.print();
+      return;
+    }
+    if (d.plan==='share') {
+      sharePlan();
+      return;
+    }
     if (b.id==='request') {
       navigate('req','',{direct:false});
       return;
@@ -1070,6 +1154,7 @@
     if (b.id==='restart') {
       S=initialState();
       completed=new Set();
+      planDone=new Set();
       contact.name='';contact.reach='';contact.notes='';contact.mode='Fotos';
       otherText='';
       directRequest=false;
@@ -1124,10 +1209,13 @@
 
   try {
     history.scrollRestoration='manual';
-    history.replaceState({daheim:session,index:0},'');
   } catch (_) {}
-
-  trail=[snapshot()];
+  if (!resume()) {
+    trail=[snapshot()];
+    try {history.replaceState({daheim:session,index:0},'');} catch (_) {}
+  }
+  window.addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',() => {if (document.hidden) save();});
   $('world').querySelectorAll('.moving,.fade,.cargo-item').forEach(el=>el.style.transition='none');
   render({focus:false,animate:false});
   void $('world').getBoundingClientRect();
