@@ -152,7 +152,9 @@ textarea{resize:vertical;min-height:110px}
 .suggestions button{display:flex;align-items:center;text-align:left;gap:14px;padding:10px 16px;min-height:48px;width:100%;border-bottom:1px solid var(--line)}
 .suggestions button:last-child{border-bottom:0}
 .suggestions button:hover{background:var(--wash)}
-.suggestions button span{font-size:.93rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.suggestions button b{font-weight:500}
+.suggestions button small{display:block;font-size:.8rem;color:var(--muted);font-weight:400}
+.suggestions button span{flex:0 0 4.2rem;font-size:.93rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .suggestions p{padding:13px 16px;color:var(--muted);font-size:.93rem}
 .full{width:100%}
 .next{margin-top:18px;width:100%}

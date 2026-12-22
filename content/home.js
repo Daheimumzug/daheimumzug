@@ -6,10 +6,49 @@
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   }[c]));
   const no = t => t.toLowerCase().replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ä/g,'ae').replace(/ß/g,'ss');
-  const O = `70173 Stuttgart 48.776 9.183|70806 Kornwestheim 48.862 9.185|70794 Filderstadt 48.667 9.217|70771 Leinfelden-Echterdingen 48.693 9.143|73760 Ostfildern 48.727 9.25|71254 Ditzingen 48.826 9.067|72622 Nürtingen 48.627 9.342|73230 Kirchheim unter Teck 48.648 9.451|73614 Schorndorf 48.805 9.527|74072 Heilbronn 49.142 9.219|74172 Neckarsulm 49.192 9.225|71638 Ludwigsburg 48.897 9.192|74321 Bietigheim-Bissingen 48.958 9.131|74613 Öhringen 49.2 9.503|74889 Sinsheim 49.253 8.879|68159 Mannheim 49.488 8.467|69117 Heidelberg 49.411 8.706|76133 Karlsruhe 49.009 8.404|75172 Pforzheim 48.892 8.695|73728 Esslingen 48.74 9.305|73033 Göppingen 48.703 9.652|71032 Böblingen 48.686 9.015|71063 Sindelfingen 48.713 9.003|71229 Leonberg 48.8 9.01|71332 Waiblingen 48.83 9.317|74523 Schwäbisch Hall 49.112 9.737|72070 Tübingen 48.521 9.056|72764 Reutlingen 48.492 9.204|89073 Ulm 48.401 9.988|97070 Würzburg 49.794 9.933|90402 Nürnberg 49.454 11.078|60311 Frankfurt am Main 50.111 8.682|80331 München 48.137 11.575|50667 Köln 50.938 6.957|10115 Berlin 52.532 13.385|20095 Hamburg 53.55 10|74348 Lauffen am Neckar 49.074 9.147|74189 Weinsberg 49.152 9.286|71522 Backnang 48.947 9.431|70734 Fellbach 48.811 9.276`.split('|').map(l => {
-    const p = l.split(' ');
-    return {z:p[0],n:p.slice(1,-2).join(' '),y:+p.at(-2),x:+p.at(-1)};
-  });
+  const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+  // All German places (public/orte.txt, source: GeoNames), loaded with the first tap.
+  // Line: name|lat|lng|PLZ,PLZ…|district (only when the name exists more than once)
+  let O = [];
+  let placesRequest = null;
+  const loadPlaces = () => placesRequest ||= fetch('/orte.txt')
+    .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+    .then(t => {
+      O = t.trim().split('\n').map(l => {
+        const [n,y,x,z,d=''] = l.split('|');
+        return {n,y:+y,x:+x,z:z.split(','),d,a:no(n),b:plain(n)};
+      });
+    })
+    .catch(e => { placesRequest=null; throw e; });
+  const HOME = {y:48.768,x:9.186}; // Stuttgart
+  const REGION_KM = 100; // farther jobs get a personal price
+  const road = (p,q) => {
+    const r = Math.PI / 180;
+    const d = Math.sin((q.y-p.y)*r/2)**2 +
+      Math.cos(p.y*r)*Math.cos(q.y*r)*Math.sin((q.x-p.x)*r/2)**2;
+    return Math.max(5,Math.round(12742*Math.asin(Math.sqrt(d))*1.3/5)*5);
+  };
+  const near = p => road(p,HOME) <= REGION_KM;
+  const placeName = p => (p.z ? p.z+' ' : '')+p.n;
+  function searchPlaces(text) {
+    const m = text.trim().match(/^(\d*)\s*(.*)$/);
+    const zip=m[1], a=no(m[2]), b=plain(m[2]);
+    if (!zip && !a) return [];
+    const hits=[];
+    for (const o of O) {
+      const at = !a ? 0 : o.a===a||o.b===b ? 0 : o.a.startsWith(a)||o.b.startsWith(b) ? 1 :
+        a.length>2 && (o.a.includes(' '+a)||o.a.includes('-'+a)||o.b.includes(' '+b)||o.b.includes('-'+b)) ? 2 : 3;
+      if (at===3) continue;
+      const codes = zip ? o.z.filter(z => z.startsWith(zip)) : o.z;
+      if (!codes.length) continue;
+      const base={n:o.n,y:o.y,x:o.x,d:o.d,score:[0,1.5,4][at]-(near(o)?1.2:0)-Math.log2(o.z.length)/2,far:road(o,HOME)};
+      if (zip) for (const z of codes.slice(0,6)) hits.push({...base,z});
+      else hits.push({...base,z:codes.length===1?codes[0]:''});
+    }
+    // Nearby and larger places first, so "Esslingen" means the one on the Neckar.
+    return hits.sort((p,q) => (zip ? p.z.localeCompare(q.z) : 0) || p.score-q.score || p.far-q.far)
+      .slice(0,5).map(({n,z,y,x,d}) => ({n,z,y,x,d}));
+  }
 
   const P = {
     zi:{1:[390,490],2:[590,750],3:[850,1050],4:[1090,1350],5:[1390,1750]},
@@ -105,14 +144,10 @@
   const ms = () => mk().reduce((t,k) => t + PM[k][mc()] * S.mz[k],0);
   const mp = () => mk().length ? Math.max(P.mn[mc()],ms()) : 0;
   const mw = () => U() && mc() && !mk().length;
-  const km = () => {
-    if (!S.a || !S.b) return 0;
-    const r = Math.PI / 180;
-    const d = Math.sin((S.b.y-S.a.y)*r/2)**2 +
-      Math.cos(S.a.y*r)*Math.cos(S.b.y*r)*Math.sin((S.b.x-S.a.x)*r/2)**2;
-    return Math.max(5,Math.round(12742*Math.asin(Math.sqrt(d))*1.3/5)*5);
-  };
-  const far = () => U() && km() > 200;
+  const km = () => S.a && S.b ? road(S.a,S.b) : 0;
+  const long = () => U() && km() > 200;
+  const outside = () => !!S.a && (E() || S.b) && !(near(S.a) || (!E() && near(S.b)));
+  const far = () => long() || outside();
   const ready = () => !!(S.art && S.a && (!U() || (S.b && S.zi)) && (!E() || (S.ob && S.fl !== '')));
   const euro = n => n.toLocaleString('de-DE') + '\u00a0€';
 
@@ -186,7 +221,7 @@
     new Date(value+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
   const ad = k => {
     if (!S[k]) return 'Noch offen';
-    return esc((S['s'+k] ? S['s'+k]+(S['h'+k] ? ' '+S['h'+k] : '')+', ' : '') + S[k].z+' '+S[k].n);
+    return esc((S['s'+k] ? S['s'+k]+(S['h'+k] ? ' '+S['h'+k] : '')+', ' : '') + placeName(S[k]));
   };
   const floorText = (k,l) => F[S[k]] + (S[k] ? ', '+({
     yes:'Aufzug auch für Möbel',people:'Aufzug nur für Personen',no:'ohne Aufzug'
@@ -340,7 +375,7 @@
   function placeTemplate(k) {
     return `<form class="place-form" id="place-form">
       <label class="field">PLZ oder Ort
-        <input id="place" type="text" autocomplete="off" placeholder="z. B. Stuttgart" value="${S[k]?esc(S[k].z+' '+S[k].n):''}" aria-controls="suggestions" aria-expanded="false" aria-autocomplete="list">
+        <input id="place" type="text" autocomplete="off" placeholder="z. B. Stuttgart" value="${S[k]?esc(placeName(S[k])):''}" aria-controls="suggestions" aria-expanded="false" aria-autocomplete="list">
       </label>
       <div class="suggestions" id="suggestions" hidden></div>
       <div class="address-row">
@@ -348,17 +383,16 @@
         <label class="field">Nr.<input id="number" autocomplete="off" maxlength="8" value="${esc(S['h'+k])}"></label>
       </div>
       <button class="main-button next" id="go" type="submit"${S[k]?'':' disabled'}>${editTarget?'Übernehmen':'Weiter'}${arrow()}</button>
-      <p class="hint">Im Entwurf stehen 40 Orte zur Auswahl. Die Entfernung wird geschätzt.</p>
+      <p class="hint">Die Entfernung wird geschätzt. Den genauen Weg klären wir im Angebot.</p>
     </form>`;
   }
 
   function bindPlace(k) {
     const input = $('place');
     const suggestions = $('suggestions');
-    const find = () => {
-      const q = no(input.value.trim());
-      return q ? O.filter(o => o.z.startsWith(q) || no(o.n).startsWith(q)).slice(0,4) : [];
-    };
+    let matches=[];
+    let failed=false;
+    const find = () => matches=searchPlaces(input.value);
     const collapse = () => {
       suggestions.hidden=true;
       input.setAttribute('aria-expanded','false');
@@ -366,21 +400,28 @@
     const pick = o => {
       if (!o) return;
       S[k]=o;
-      input.value=o.z+' '+o.n;
+      input.value=placeName(o);
       collapse();
       $('go').disabled=false;
       updateTop();
       updateScene();
       $('street').focus({preventScroll:true});
     };
+    const show = () => {
+      find();
+      suggestions.innerHTML=matches.map((o,i) => `<button type="button" data-place="${i}"><span>${o.z||'Alle PLZ'}</span><b>${esc(o.n)}${o.d&&o.d!==o.n?`<small>${esc(o.d)}</small>`:''}</b></button>`).join('') ||
+        `<p>${O.length?'Diesen Ort finden wir nicht. Bitte prüfen Sie die Schreibweise oder geben Sie die PLZ ein.':failed?'Die Orte konnten nicht geladen werden. Bitte prüfen Sie Ihre Verbindung und tippen Sie noch einmal.':'Orte werden geladen …'}</p>`;
+      suggestions.hidden=!input.value.trim();
+      input.setAttribute('aria-expanded',String(!suggestions.hidden));
+    };
+    const load = () => loadPlaces().then(() => {failed=false;},() => {failed=true;})
+      .then(() => {if (input.isConnected && !S[k] && input.value.trim()) show();});
+    load();
     input.addEventListener('input',() => {
       S[k]=null;
       $('go').disabled=true;
-      const matches=find();
-      suggestions.innerHTML=matches.map(o => `<button type="button" data-place="${o.z}"><span>${o.z}</span>${esc(o.n)}</button>`).join('') ||
-        '<p>Dieser Ort ist im Entwurf noch nicht verfügbar. Versuchen Sie zum Beispiel Stuttgart.</p>';
-      suggestions.hidden=!input.value.trim();
-      input.setAttribute('aria-expanded',String(!suggestions.hidden));
+      if (!O.length) load();
+      show();
       updateTop();
       updateScene();
     });
@@ -395,7 +436,7 @@
     });
     suggestions.addEventListener('click',e => {
       const b=e.target.closest('[data-place]');
-      if (b) pick(O.find(o => o.z===b.dataset.place));
+      if (b) pick(matches[Number(b.dataset.place)]);
     });
     suggestions.addEventListener('keydown',e => {
       const b=e.target.closest('button');
@@ -645,7 +686,7 @@
       ${stepTitle()}
       <p class="big-price">${priceMarkup()}</p>
       <p class="tax">inklusive MwSt., unverbindlich</p>
-      <p class="price-context">${far()?'Bei mehr als 200 km klären wir den Preis persönlich.':'Der untere Preis gilt bei wenig Möbeln und kurzen Wegen.'} Festpreis nach Fotos oder Besichtigung.</p>
+      <p class="price-context">${long()?'Bei mehr als 200 km klären wir den Preis persönlich.':far()?'Ihr Ort liegt weiter weg von Stuttgart. Den Preis klären wir persönlich.':'Der untere Preis gilt bei wenig Möbeln und kurzen Wegen.'} Festpreis nach Fotos oder Besichtigung.</p>
     </div>
     <section class="result-block">
       <div class="block-heading"><h2 class="included-heading">Drin im Preis</h2></div>
@@ -934,6 +975,7 @@
     if (!b || b.disabled) return;
     if (b.dataset.service) {
       S.art=b.dataset.service;
+      loadPlaces().catch(() => {});
       updateIntro();
       updateScene();
     } else if (b.id==='start' && S.art) {
