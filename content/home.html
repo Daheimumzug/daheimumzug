@@ -165,6 +165,30 @@
       <path d="M13 7v12M7 13h12M30 4v7m-3-4h6" stroke="#0F5C6E" stroke-width="2.5"/>
     </g>
   </symbol>
+  <symbol id="pic-carpet" viewBox="0 0 80 64">
+    <path d="M8 55h64" fill="none" stroke="#142127" stroke-width="2" stroke-linecap="round"/>
+    <path d="M27 54h43l-9-20H30z" fill="#7DB0BB" stroke="#142127" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M37 48h25M37 41h22" fill="none" stroke="#DCEBED" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="25" cy="42" r="13" fill="#F6B429" stroke="#142127" stroke-width="2"/>
+    <path d="M25 42a4 4 0 0 1 4 4 7 7 0 0 1-11-4 8 8 0 0 1 15-1" fill="none" stroke="#142127" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="pic-holes" viewBox="0 0 80 64">
+    <rect x="9" y="9" width="62" height="46" rx="3" fill="#DCEBED" stroke="#142127" stroke-width="2"/>
+    <circle cx="22" cy="22" r="3" fill="#142127"/><circle cx="22" cy="42" r="3" fill="#142127"/>
+    <path d="M32 27h15v13H32z" fill="#fff" stroke="#7DB0BB" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M44 22l5 21 8-2-5-21z" fill="#7DB0BB" stroke="#142127" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M52 29l14-4 2 6-14 4z" fill="#F6B429" stroke="#142127" stroke-width="2" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="pic-floor" viewBox="0 0 80 64">
+    <path d="M22 14h42l10 40H8z" fill="#EBC98F" stroke="#142127" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M36 14l-6 40M50 14l3 40M19 27h15M33 38h18M50 26h17M12 44h18M52 45h19" fill="none" stroke="#142127" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="pic-wall" viewBox="0 0 80 64">
+    <path d="M10 8h60v48H10z" fill="#DCEBED" stroke="#142127" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M30 8v48M50 8v48" stroke="#7DB0BB" stroke-width="4"/>
+    <path d="M10 8h28v48H10z" fill="#fff" stroke="#142127" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M16 15v.1M16 32v.1M16 49v.1M32 15v.1M32 32v.1M32 49v.1" stroke="#142127" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
   <symbol id="pic-lift" viewBox="0 0 80 64">
     <g stroke="#203A40" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M13 9h54v48H13z" fill="#A6C8CE"/>
@@ -608,7 +632,7 @@
         <article class="inclusion">
           <svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-clear"/></svg>
           <h3>Kommt weg</h3>
-          <p>Möbel, Teppiche, Hausrat.<br>Ausräumen und Entsorgen.</p>
+          <p>Möbel, lose Teppiche, Hausrat.<br>Ausräumen und Entsorgen.</p>
         </article>
         <article class="inclusion">
           <svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-clean"/></svg>
@@ -619,6 +643,72 @@
           <svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-kitchen"/></svg>
           <h3>Nicht im Grundpreis</h3>
           <p>Einbauküche, Klavier, Tresor.<br>Sondermüll und Endreinigung.</p>
+        </article>
+      </div>
+    </section>
+    <section class="section shell promise" aria-labelledby="promise-title">
+      <h2 class="section-title" id="promise-title">Ohne Ihre Zustimmung wird nichts teurer.</h2>
+      <p class="after-lead">Finden wir mehr als vereinbart, halten wir an und fragen Sie. So arbeiten wir bei jedem Auftrag.</p>
+      <ul class="promise-list">
+        <li><strong>Festpreis schriftlich</strong><span>Vor dem ersten Handgriff wissen Sie, was es kostet.</span></li>
+        <li><strong>Funde gehören Ihnen</strong><span>Geld, Schmuck und wichtige Papiere bekommen Sie mit einer schriftlichen Liste.</span></li>
+        <li><strong>Brauchbares rechnen wir an</strong><span>Viele alte Möbel haben kaum noch Wert. Was wir übernehmen, ziehen wir ab. Jeder Betrag steht im Angebot.</span></li>
+        <li><strong>Übergabe mit Protokoll</strong><span>Fotos vorher und nachher, Zählerstände und Schlüssel. Mit Ihrer Vollmacht geben wir die Schlüssel beim Vermieter ab.</span></li>
+        <li><strong>Letzter Rundgang</strong><span>Fenster zu, Wasser und Heizung geprüft, Tür abgeschlossen.</span></li>
+        <li><strong>Nachweis der Entsorgung</strong><span>Auf Wunsch bekommen Sie einen Beleg, dass alles richtig entsorgt wurde.</span></li>
+      </ul>
+    </section>
+    <section class="section shell live" aria-labelledby="live-title">
+      <div>
+        <span class="soon">Demnächst</span>
+        <h2 class="section-title" id="live-title">Sie sehen alles. Auch von weit weg.</h2>
+        <p class="after-lead">Sie bekommen einen privaten Link zu Ihrer Räumung. Dort stehen Preis, Fotos, Funde und Protokoll. Alle Erben sehen dasselbe.</p>
+        <p class="after-lead">Kommt etwas dazu, fragen wir Sie dort. Erst wenn Sie zustimmen, geht es weiter.</p>
+      </div>
+      <div class="live-card" role="img" aria-label="Beispiel für den privaten Link: Festpreis bestätigt, Dokumente gefunden und gesichert, eine offene Frage zu einem vollen Dachboden, danach letzter Rundgang und Protokoll.">
+        <div class="live-head"><strong>Ihre Räumung</strong><span>Beispiel</span></div>
+        <ol>
+          <li class="done"><svg aria-hidden="true"><use href="#check"/></svg><span><strong>Festpreis bestätigt</strong>1.150 €</span></li>
+          <li class="done"><svg aria-hidden="true"><use href="#check"/></svg><span><strong>Umschlag mit Dokumenten gefunden</strong>Gesichert, steht auf Ihrer Liste</span></li>
+          <li class="ask"><i>?</i><span><strong>Der Dachboden ist auch voll</strong>Sollen wir ihn mit räumen? + 180 €<b><em>Zustimmen</em><em>Ablehnen</em></b></span></li>
+          <li><i>4</i><span><strong>Letzter Rundgang</strong>Fenster, Wasser, Heizung, Tür</span></li>
+          <li><i>5</i><span><strong>Protokoll und Fotos</strong>Zum Herunterladen</span></li>
+        </ol>
+      </div>
+    </section>
+    <section class="section shell after" aria-labelledby="after-title">
+      <h2 class="section-title" id="after-title">Und nach dem Räumen?</h2>
+      <p class="after-lead">Auf Wunsch erledigen wir mehr. Was mit „Demnächst“ markiert ist, können Sie noch nicht buchen.</p>
+      <div class="inclusions">
+        <article class="inclusion">
+          <svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-carpet"/></svg>
+          <h3>Teppichboden entfernen</h3>
+          <p>Herausnehmen, abtransportieren und entsorgen.</p>
+        </article>
+        <article class="inclusion">
+          <svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-holes"/></svg>
+          <h3>Dübellöcher schließen</h3>
+          <p>Kleine Löcher in der Wand, zum Beispiel von Regalen.</p>
+        </article>
+        <article class="inclusion">
+          <svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-kitchen"/></svg>
+          <h3>Einbauküche abbauen</h3>
+          <p>Abbauen und entsorgen. Die Anschlüsse trennt ein Fachbetrieb.</p>
+        </article>
+        <article class="inclusion">
+          <svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-clean"/></svg>
+          <h3>Endreinigung<span class="soon">Demnächst</span></h3>
+          <p>Küche, Bad, Böden und Fenster. Gründlicher als besenrein.</p>
+        </article>
+        <article class="inclusion">
+          <svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-floor"/></svg>
+          <h3>Laminat und Vinyl<span class="soon">Demnächst</span></h3>
+          <p>Neuer Boden, schwimmend verlegt.</p>
+        </article>
+        <article class="inclusion">
+          <svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-wall"/></svg>
+          <h3>Trockenbau<span class="soon">Demnächst</span></h3>
+          <p>Wände aus Gipsplatten, ohne Eingriff in tragende Wände.</p>
         </article>
       </div>
     </section>
@@ -648,9 +738,11 @@
       <h2 class="section-title" id="faq-title">Noch Fragen?</h2>
       <div class="faq-list">
         <details><summary>Wie genau ist der Richtpreis?</summary><p>Die Spanne richtet sich nach Ihren Angaben. Wenig Inhalt und kurze Wege sprechen für den unteren Preis. Den Festpreis klären wir nach Fotos, Videoanruf oder Besichtigung.</p></details>
-        <details><summary>Was passiert mit Dokumenten und Wertsachen?</summary><p>Nehmen Sie Wichtiges am besten vorher mit. Finden wir beim Räumen noch Dokumente, Geld oder Schmuck, legen wir alles für Sie beiseite.</p></details>
+        <details><summary>Was passiert mit Dokumenten und Wertsachen?</summary><p>Nehmen Sie Wichtiges am besten vorher mit. Finden wir beim Räumen noch Dokumente, Geld oder Schmuck, legen wir alles beiseite und übergeben es Ihnen mit einer Liste. Es bleibt Ihr Eigentum.</p></details>
+        <details><summary>Streichen Sie auch?</summary><p>Nein. Malerarbeiten macht ein eingetragener Malerbetrieb. Den Auftrag geben Sie dem Betrieb direkt.</p></details>
         <details><summary>Nehmen Sie auch Elektrogeräte und Farben mit?</summary><p>Elektrogeräte bringen wir in Ihrem Auftrag zur Sammelstelle. Das halten wir im Angebot schriftlich fest. Farben, Öl, Asbest und anderen Sondermüll klären wir vorher einzeln mit Ihnen.</p></details>
         <details><summary>Was passiert mit der Einbauküche?</summary><p>Wir können sie abbauen und entsorgen. Den Preis klären wir anhand Ihrer Fotos.</p></details>
+        <details><summary>Entfernen Sie auch alten Teppichboden?</summary><p>Ja, nach Fotos oder Besichtigung. Wurde das Haus vor November 1993 gebaut, prüfen wir vorher, ob im Boden oder Kleber Asbest sein kann. Bei Verdacht muss ein Fachbetrieb ran.</p></details>
         <details><summary>Räumen Sie auch für Vermieter und Hausverwaltungen?</summary><p>Ja. Wir räumen Wohnungen, Keller und Garagen auch im Auftrag von Vermietern, Hausverwaltungen und Maklern.</p></details>
         <details><summary>Muss ich gleich meine Kontaktdaten angeben?</summary><p>Nein. Ihren Richtpreis sehen Sie ohne Namen, Telefonnummer oder E-Mail-Adresse. Erst für eine persönliche Anfrage brauchen wir eine Kontaktmöglichkeit.</p></details>
       </div>

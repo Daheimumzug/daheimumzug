@@ -75,7 +75,8 @@
     Küche:['Einbauküche abbauen und entsorgen',0],
     Klavier:['Klavier tragen',0],
     Tresor:['Tresor tragen',0],
-    Endreinigung:['Endreinigung',0,1]
+    Teppichboden:['Teppichboden entfernen',0],
+    Dübellöcher:['Kleine Dübellöcher schließen',0]
   };
 
   const T = {
@@ -84,14 +85,15 @@
   };
 
   const drawings = {
-    Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',Endreinigung:'clean',
+    Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',Teppichboden:'carpet',Dübellöcher:'holes',
     w4:'houseblock',w6:'houseblock',w8:'houseblock',w9:'houseblock'
   };
 
   const labels = {
     Halteverbot:'Halte&shy;verbot',
     Küche:'Einbau&shy;küche',
-    Endreinigung:'End&shy;reinigung'
+    Teppichboden:'Teppich&shy;boden',
+    Dübellöcher:'Dübel&shy;löcher'
   };
 
   const F = ['Erdgeschoss','1. Stock','2. Stock','3. Stock','4. Stock','5. Stock'];
@@ -472,7 +474,7 @@
     const empty=!ex().length && !ph().length;
     return `${includedCopy()}
       <div class="pieces">${av().map(piece).join('')}</div>
-      <p class="hint">Sondermüll wie Farben, Öl oder Asbest klären wir vorher mit Ihnen. Preise nach Fotos oder auf Anfrage sind noch nicht eingerechnet.</p>
+      <p class="hint">Sondermüll wie Farben, Öl oder Asbest klären wir vorher mit Ihnen. Bei Häusern von vor November 1993 prüfen wir erst, ob im alten Boden Asbest sein kann. Preise nach Fotos oder auf Anfrage sind noch nicht eingerechnet.</p>
       <form class="other-form" id="other-form">
         <label class="field">Etwas anderes Schweres?
           <input id="other-item" maxlength="40" autocomplete="off" placeholder="z. B. Aquarium" value="${esc(otherText)}">
@@ -530,7 +532,7 @@
   }
 
   function includedList() {
-    const items=['Ausräumen, Abtransport und Entsorgung','Möbel, Teppiche, Kleidung und Hausrat','Besenreine Übergabe'];
+    const items=['Ausräumen, Abtransport und Entsorgung','Möbel, lose Teppiche, Kleidung und Hausrat','Besenreine Übergabe'];
     return `<ul class="included-list">${items.map(s=>`<li>${tick()}<span>${s}</span></li>`).join('')}</ul>`;
   }
 
@@ -545,7 +547,7 @@
     }
     const omissions=[];
     omissions.push('Sondermüll ist nicht enthalten');
-    if (!S.it.Endreinigung) omissions.push('Endreinigung ist nicht enthalten');
+    omissions.push('Endreinigung ist nicht enthalten');
     return `${amounts.length?`<p class="hint" style="margin:0 0 7px">Diese Beträge sind im Richtpreis oben bereits berücksichtigt.</p>${amounts.join('')}`:!pending.length?amountRow('Keine Extras gewählt',euro(0)):''}
       ${pending.length?`<p class="hint" style="margin:13px 0 4px"><strong>Noch nicht im Richtpreis</strong></p>${pending.join('')}`:''}
       ${omissions.length?`<p class="outside-price">${omissions.join('. ')}.</p>`:''}`;
@@ -772,7 +774,7 @@
   }
 
   // Answers survive a reload in this tab. Name, phone, notes and the quote wish are never stored.
-  const STORE='daheim-2';
+  const STORE='daheim-3';
   function save() {
     try {
       if (trail.length) trail[index]=snapshot();
