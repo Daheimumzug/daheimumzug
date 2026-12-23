@@ -82,12 +82,13 @@
     Klavier:['Klavier tragen',0],
     Tresor:['Tresor tragen',0],
     Teppichboden:['Teppichboden entfernen',0],
+    'Garten räumen':['Gartenmöbel, kleines Gartenhaus und Grünschnitt abholen',0],
     Dübellöcher:['Kleine Dübellöcher schließen',0],
     Streichen:['Innenwände weiß streichen',0]
   };
 
   // Shown but not selectable until the trade is registered.
-  const soon = [['End&shy;reinigung','clean'],['Laminat, Vinyl','floor']];
+  const soon = [['End&shy;reinigung, neuer Boden','clean']];
 
   const T = {
     ob:[['k','Keller oder Garage'],['z','Ein Zimmer'],['w4','Wohnung bis 40 m²'],['w6','Wohnung bis 60 m²'],['w8','Wohnung bis 80 m²'],['w9','Wohnung über 80 m²'],['h','Haus bis 130 m²'],['h2','Haus bis 200 m²'],['h3','Haus über 200 m²'],
@@ -96,7 +97,7 @@
   };
 
   const drawings = {
-    Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',Teppichboden:'carpet',Dübellöcher:'holes',Streichen:'paint',
+    Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',Teppichboden:'carpet','Garten räumen':'garden',Dübellöcher:'holes',Streichen:'paint',
     w4:'houseblock',w6:'houseblock',w8:'houseblock',w9:'houseblock',
     h:'home',h2:'home',h3:'home',f1:'houseblock',f2:'shop',f3:'cartons',f4:'box'
   };
