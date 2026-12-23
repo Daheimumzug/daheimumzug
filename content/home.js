@@ -84,11 +84,12 @@
     Teppichboden:['Teppichboden entfernen',0],
     'Garten räumen':['Gartenmöbel, kleines Gartenhaus und Grünschnitt abholen',0],
     Dübellöcher:['Kleine Dübellöcher schließen',0],
-    Streichen:['Innenwände weiß streichen',0]
+    Streichen:['Innenwände weiß streichen',0],
+    Endreinigung:['Endreinigung von Küche, Bad, Böden und Fenstern',0]
   };
 
   // Shown but not selectable until the trade is registered.
-  const soon = [['End&shy;reinigung, neuer Boden','clean']];
+  const soon = [['Laminat oder Vinyl verlegen','floor']];
 
   const T = {
     ob:[['k','Keller oder Garage'],['z','Ein Zimmer'],['w4','Wohnung bis 40 m²'],['w6','Wohnung bis 60 m²'],['w8','Wohnung bis 80 m²'],['w9','Wohnung über 80 m²'],['h','Haus bis 130 m²'],['h2','Haus bis 200 m²'],['h3','Haus über 200 m²'],
@@ -97,7 +98,7 @@
   };
 
   const drawings = {
-    Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',Teppichboden:'carpet','Garten räumen':'garden',Dübellöcher:'holes',Streichen:'paint',
+    Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',Teppichboden:'carpet','Garten räumen':'garden',Dübellöcher:'holes',Streichen:'paint',Endreinigung:'clean',
     w4:'houseblock',w6:'houseblock',w8:'houseblock',w9:'houseblock',
     h:'home',h2:'home',h3:'home',f1:'houseblock',f2:'shop',f3:'cartons',f4:'box'
   };
@@ -108,6 +109,7 @@
     Teppichboden:'Teppich&shy;boden',
     Dübellöcher:'Dübel&shy;löcher',
     Streichen:'Weiß streichen',
+    Endreinigung:'End&shy;reinigung',
     Waschmaschine:'Wasch&shy;maschine',
     Kühlschrank:'Kühl&shy;schrank'
   };
@@ -612,7 +614,7 @@
     }
     const omissions=[];
     omissions.push('Sondermüll ist nicht enthalten');
-    omissions.push('Endreinigung ist nicht enthalten');
+    if (!S.it.Endreinigung) omissions.push('Endreinigung ist nicht enthalten');
     return `${amounts.length?(open()?'':'<p class="hint" style="margin:0 0 7px">Diese Beträge sind im Richtpreis oben bereits berücksichtigt.</p>')+amounts.join(''):!pending.length?amountRow('Keine Extras gewählt',euro(0)):''}
       ${pending.length?`<p class="hint" style="margin:13px 0 4px"><strong>${open()?'Preis klären wir mit Ihnen':'Noch nicht im Richtpreis'}</strong></p>${pending.join('')}`:''}
       ${omissions.length?`<p class="outside-price">${omissions.join('. ')}.</p>`:''}`;
