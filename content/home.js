@@ -66,7 +66,7 @@
   }
 
   const P = {
-    ob:{k:[320,450],z:[290,420],w4:[690,890],w6:[890,1190],w8:[1120,1490],w9:[1390,1790],h:[1690,2190]},
+    ob:{k:[320,450],z:[290,420],w4:[690,890],w6:[890,1190],w8:[1120,1490],w9:[1390,1790],h:[1690,2190],h2:[2290,2990]},
     fl:[.85,1,1.25]
   };
 
@@ -80,13 +80,15 @@
   };
 
   const T = {
-    ob:[['k','Keller oder Garage'],['z','Ein Zimmer'],['w4','Wohnung bis 40 m²'],['w6','Wohnung bis 60 m²'],['w8','Wohnung bis 80 m²'],['w9','Wohnung über 80 m²'],['h','Haus bis 130 m²']],
+    ob:[['k','Keller oder Garage'],['z','Ein Zimmer'],['w4','Wohnung bis 40 m²'],['w6','Wohnung bis 60 m²'],['w8','Wohnung bis 80 m²'],['w9','Wohnung über 80 m²'],['h','Haus bis 130 m²'],['h2','Haus bis 200 m²'],['h3','Haus über 200 m²'],
+      ['f1','Büro oder Praxis'],['f2','Laden oder Lokal'],['f3','Lager oder Werkstatt'],['f4','Etwas anderes','Scheune, Garten, Dachboden']],
     fl:[[0,'Wenig','Man kommt überall durch'],[1,'Normal','Normal eingerichtet'],[2,'Sehr voll','Bis unter die Decke']]
   };
 
   const drawings = {
     Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',Teppichboden:'carpet',Dübellöcher:'holes',
-    w4:'houseblock',w6:'houseblock',w8:'houseblock',w9:'houseblock'
+    w4:'houseblock',w6:'houseblock',w8:'houseblock',w9:'houseblock',
+    h:'home',h2:'home',h3:'home',f1:'houseblock',f2:'shop',f3:'cartons',f4:'box'
   };
 
   const labels = {
@@ -99,7 +101,7 @@
   const F = ['Erdgeschoss','1. Stock','2. Stock','3. Stock','4. Stock','5. Stock'];
   const lifts = [['yes','Ja, auch für Möbel','lift'],['people','Nur für Personen','person'],['no','Nein','cellar']];
   const initialState = () => ({
-    // art: k cellar, z room, w flat, h house. ob adds the size of a flat.
+    // art: k cellar, z room, w flat, h house, f company or other. ob adds the size or kind.
     art:'',a:null,sa:'',ha:'',ob:'',fl:'',
     von:0,va:false,vl:'no',
     it:Object.create(null),dat:''
@@ -127,15 +129,18 @@
   const one = k => has(X,k);
   const far = () => !!S.a && !near(S.a);
   const ready = () => !!(S.art && S.a && S.ob && S.fl !== '');
-  // A cellar or a whole house has no floor of its own to ask or charge for.
-  const flat = () => !['k','h'].includes(S.ob);
+  // A cellar, a whole house or a company has no floor of its own to ask or charge for.
+  const flat = () => !['k','h','f'].includes(S.art);
+  const sized = art => ['w','h','f'].includes(art);
+  // No example price: too far away, or too different from job to job.
+  const open = () => far() ? 'auf Anfrage' : S.ob && !P.ob[S.ob] ? 'nach Fotos' : '';
   const euro = n => n.toLocaleString('de-DE') + '\u00a0€';
 
   function price(base=false) {
     let a=0,b=0;
     const ad = (x,y) => { a+=x;b+=y; };
     const q = P.fl[S.fl];
-    const t = (S.va || !flat() ? 0 : S.von)*30*({k:1,z:1,w4:1.4,w6:1.8,w8:2.1,w9:2.4,h:2.5}[S.ob]);
+    const t = (S.va || !flat() ? 0 : S.von)*30*({k:1,z:1,w4:1.4,w6:1.8,w8:2.1,w9:2.4,h:2.5,h2:2.5}[S.ob]);
     ad(P.ob[S.ob][0]*q+t,P.ob[S.ob][1]*q+t*1.2);
     if (!base) for (const k of ex()) {
       const x = X[k][1]*S.it[k];
@@ -145,19 +150,20 @@
     return e(a)+' – '+e(b)+'\u00a0€';
   }
 
-  const currentPrice = base => far() ? 'Preis auf Anfrage' : price(base);
+  const currentPrice = base => open() || price(base);
+  const priceLabel = () => open() ? 'Preis' : 'Preis bisher';
   const way = () => ['art','a','ob','fl','st','it','dat','pr']
-    .filter(k => k === 'ob' ? !S.art || S.art === 'w' : k !== 'st' || flat());
+    .filter(k => k === 'ob' ? !S.art || sized(S.art) : k !== 'st' || flat());
 
   const question = () => ({
     art:'Was soll weg?',
     a:'Wo sollen wir räumen?',
-    ob:'Wie groß ist die Wohnung?',
+    ob:{h:'Wie groß ist das Haus?',f:'Was sollen wir räumen?'}[S.art] || 'Wie groß ist die Wohnung?',
     fl:'Wie voll ist es?',
     st:'In welchem Stock ist es?',
     it:'Noch etwas Besonderes?',
     dat:'Wann soll es losgehen?',
-    pr:'Ihr Richtpreis',
+    pr:open() ? 'Ihr Preis' : 'Ihr Richtpreis',
     req:'Wie erreichen wir Sie?',
     done:'Noch nicht verschickt'
   }[at]);
@@ -170,7 +176,7 @@
   const nextButton = (text='Weiter',disabled=false) => `<button class="main-button next" id="go" type="button"${disabled?' disabled':''}>${text}${arrow()}</button>`;
   const pressed = b => `aria-pressed="${!!b}"`;
   const stepTitle = () => `<h1 class="step-title" tabindex="-1" id="question">${question()}</h1>`;
-  const localTotal = () => `<div class="local-total" aria-live="polite"><span>Preis bisher</span><strong>${currentPrice()}</strong></div>`;
+  const localTotal = () => `<div class="local-total" aria-live="polite"><span>${priceLabel()}</span><strong>${currentPrice()}</strong></div>`;
 
   const today = () => {
     const d = new Date();
@@ -241,7 +247,7 @@
     }
 
     const count = S.art ? Math.min(7,Math.max(1,
-      ({k:3,z:2,w4:4,w6:5,w8:5,w9:6,h:6}[S.ob] || 4)+(S.fl === '' ? 0 : S.fl-1)
+      ({k:3,z:2,w4:4,w6:5,w8:5,w9:6,h:6,h2:7,h3:7,f1:5,f2:5,f3:6}[S.ob] || 4)+(S.fl === '' ? 0 : S.fl-1)
     )) : 0;
     fillCargo('container-cargo',count);
     $('scene-desc').textContent = finished
@@ -344,10 +350,10 @@
   }
 
   function choices(k) {
-    const list = k==='ob' ? T.ob.filter(o => o[0][0]==='w') : T[k];
+    const list = k==='ob' ? T.ob.filter(o => o[0][0]===S.art) : T[k];
     return `<div class="choices${k==='ob'?' objects':''}" role="group" aria-label="${esc(question())}">${list.map(o => {
       const image = k==='ob' ? icon(drawings[o[0]]) : fullDrawing(o[0]);
-      const name = k==='ob' ? o[1].replace('Wohnung ','') : o[1];
+      const name = k==='ob' ? o[1].replace(/^(Wohnung|Haus) /,'') : o[1];
       return `<button class="choice" type="button" data-value="${o[0]}" ${pressed(String(S[k])===String(o[0]))} aria-label="${esc(o[1]+(o[2]?', '+o[2]:''))}">
         ${image}<span class="choice-text">${name}${o[2]?`<small>${o[2]}</small>`:''}</span>${chevron()}
       </button>`;
@@ -526,13 +532,13 @@
   const amountRow = (label,amount,detail='') => `<div class="amount-row"><span>${label}${detail?`<small>${detail}</small>`:''}</span><strong>${amount}</strong></div>`;
 
   function priceMarkup() {
-    if (far()) return 'Preis auf Anfrage';
+    if (open()) return 'Preis '+open();
     const [low,high]=price().split(' – ');
     return `<span>${low}</span> – <span>${high}</span>`;
   }
 
   function includedList() {
-    const items=['Ausräumen, Abtransport und Entsorgung','Möbel, lose Teppiche, Kleidung und Hausrat','Besenreine Übergabe'];
+    const items=['Ausräumen, Abtransport und Entsorgung',S.art==='f'?'Möbel, Regale und Inventar':'Möbel, lose Teppiche, Kleidung und Hausrat','Besenreine Übergabe'];
     return `<ul class="included-list">${items.map(s=>`<li>${tick()}<span>${s}</span></li>`).join('')}</ul>`;
   }
 
@@ -548,17 +554,17 @@
     const omissions=[];
     omissions.push('Sondermüll ist nicht enthalten');
     omissions.push('Endreinigung ist nicht enthalten');
-    return `${amounts.length?`<p class="hint" style="margin:0 0 7px">Diese Beträge sind im Richtpreis oben bereits berücksichtigt.</p>${amounts.join('')}`:!pending.length?amountRow('Keine Extras gewählt',euro(0)):''}
-      ${pending.length?`<p class="hint" style="margin:13px 0 4px"><strong>Noch nicht im Richtpreis</strong></p>${pending.join('')}`:''}
+    return `${amounts.length?(open()?'':'<p class="hint" style="margin:0 0 7px">Diese Beträge sind im Richtpreis oben bereits berücksichtigt.</p>')+amounts.join(''):!pending.length?amountRow('Keine Extras gewählt',euro(0)):''}
+      ${pending.length?`<p class="hint" style="margin:13px 0 4px"><strong>${open()?'Preis klären wir mit Ihnen':'Noch nicht im Richtpreis'}</strong></p>${pending.join('')}`:''}
       ${omissions.length?`<p class="outside-price">${omissions.join('. ')}.</p>`:''}`;
   }
 
   function answerRows() {
     const rows=[
-      editRow('art','Was soll weg?',S.art==='w'?'Wohnung':nm('ob')),
+      editRow('art','Was soll weg?',{w:'Wohnung',h:'Haus',f:'Firma oder anderes'}[S.art]||nm('ob')),
       editRow('a','Adresse',ad('a'))
     ];
-    if (S.art==='w') rows.push(editRow('ob','Größe',nm('ob')));
+    if (sized(S.art)) rows.push(editRow('ob',S.art==='f'?'Art':'Größe',nm('ob')));
     rows.push(editRow('fl','Wie voll ist es?',nm('fl')));
     if (flat()) rows.push(editRow('st','Stockwerk',floorText('von','vl')));
     const selected=[...ex(),...ph()];
@@ -615,13 +621,13 @@
     return `<div class="result-head">
       ${stepTitle()}
       <p class="big-price">${priceMarkup()}</p>
-      <p class="tax">inklusive MwSt., unverbindlich</p>
-      <p class="price-context">${far()?'Ihr Ort liegt weiter weg von Stuttgart. Den Preis klären wir persönlich.':'Der untere Preis gilt bei wenig Inhalt und kurzen Wegen.'} Festpreis nach Fotos oder Besichtigung.</p>
+      ${open()?'':'<p class="tax">inklusive MwSt., unverbindlich</p>'}
+      <p class="price-context">${far()?'Ihr Ort liegt weiter weg von Stuttgart. Den Preis klären wir persönlich.':open()?'Das ist jedes Mal anders. Deshalb schauen wir es uns erst an.':'Der untere Preis gilt bei wenig Inhalt und kurzen Wegen.'} Festpreis nach Fotos oder Besichtigung.</p>
     </div>
     <section class="result-block">
       <div class="block-heading"><h2 class="included-heading">Drin im Preis</h2></div>
       ${includedList()}
-      <div class="base-amount">${amountRow('Grundpreis',far()?'auf Anfrage':price(true))}</div>
+      <div class="base-amount">${amountRow('Grundpreis',currentPrice(true))}</div>
     </section>
     <section class="result-block">
       <div class="block-heading"><h2>Kommt dazu</h2><button class="text-button" type="button" data-edit="it">Extras ändern</button></div>
@@ -667,7 +673,7 @@
   async function sharePlan() {
     const plan=view.querySelector('.plan-body');
     const text=['Mein Räumungsplan',plan.querySelector('p').innerText,'',
-      `Richtpreis: ${currentPrice()}, inklusive MwSt., unverbindlich`,'',
+      open()?`Preis: ${open()}`:`Richtpreis: ${currentPrice()}, inklusive MwSt., unverbindlich`,'',
       ...Array.from(plan.querySelectorAll('.todo label'),l => `${l.querySelector('input').checked?'✓':'○'} ${l.querySelector('time').textContent}: ${l.querySelector('time').nextSibling.textContent}`)
     ].join('\n');
     const status=$('plan-status');
@@ -699,7 +705,7 @@
       `Schritt ${Math.max(1,i+1)} von ${w.length}`;
     $('progress-fill').style.transform=`scaleX(${q?1:Math.max(0,(i+1)/w.length)})`;
     $('running').hidden=!showPrice;
-    $('running').innerHTML=showPrice ? `<small>Preis bisher</small>${currentPrice()}` : '';
+    $('running').innerHTML=showPrice ? `<small>${priceLabel()}</small>${currentPrice()}` : '';
   }
 
   function render(options={}) {
@@ -774,7 +780,7 @@
   }
 
   // Answers survive a reload in this tab. Name, phone, notes and the quote wish are never stored.
-  const STORE='daheim-3';
+  const STORE='daheim-4';
   function save() {
     try {
       if (trail.length) trail[index]=snapshot();
@@ -944,8 +950,8 @@
     if (!b || b.disabled) return;
     if (b.dataset.service) {
       S.art=b.dataset.service;
-      if (S.art!=='w') S.ob=S.art;
-      else if (S.ob[0]!=='w') S.ob='';
+      if (!sized(S.art)) S.ob=S.art;
+      else if (S.ob[0]!==S.art) S.ob='';
       loadPlaces().catch(() => {});
       updateIntro();
       updateScene();

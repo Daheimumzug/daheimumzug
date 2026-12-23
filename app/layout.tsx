@@ -7,7 +7,7 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 
 const title = "Entrümpelung in Stuttgart und Umgebung | DaheimUmzug";
 const description =
-  "Keller, Wohnung oder Haus räumen lassen in Stuttgart und Umgebung. Richtpreis in wenigen Schritten sehen, ganz ohne Kontaktdaten.";
+  "Keller, Wohnung, Haus oder Firma räumen lassen in Stuttgart und Umgebung. Richtpreis in wenigen Schritten sehen, ganz ohne Kontaktdaten.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.daheimumzug.de"),
