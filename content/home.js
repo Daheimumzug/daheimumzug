@@ -116,7 +116,7 @@
     it:Object.create(null),mz:Object.create(null),mo:'',dat:''
   });
   let S = initialState();
-  const contact = {name:'',reach:'',mode:'Fotos',notes:''};
+  const contact = {name:'',reach:'',mode:'Fotos',notes:'',quote:false};
   let at = 'art';
   let editTarget = '';
   let directRequest = false;
@@ -267,6 +267,9 @@
     const truckY = 184;
     const binX = both ? 245 : 411;
     const binY = 225;
+    $('dusk').style.opacity = finished ? '1' : '0';
+    $('sun').style.fill = finished ? '#F6A94E' : '#FBE8AF';
+    $('sun').style.transform = finished ? 'translateY(24px)' : 'none';
     pose('truck',truckX,truckY,1,selected && !move ? 0 : 1);
     pose('new-home',0,0,1,clear && !move ? .16 : 1);
     $('home-light').style.opacity = move ? '1' : '0';
@@ -314,6 +317,82 @@
         (move ? (finished ? 'Das gelbe Sofa steht im neuen Zuhause. ' : 'Das gelbe Sofa steht im Transporter. ') : '') +
         (clear ? 'Die ausgeräumten Dinge liegen im Container. ' : '') +
         (route ? `Die geschätzte Strecke beträgt ${km()} Kilometer.` : '');
+  }
+
+  // Small house for the floor steps: it grows with the chosen floor and shows
+  // whether the furniture takes the lift or the stairs. x=0 is the centre of
+  // the house, y=0 the ground, every floor is FH high.
+  const FH = 26;
+  const WAY = i => i%2 ? 26 : 6;
+  function buildTower() {
+    const person = x => `<g transform="translate(${x} 0)" stroke="#20383D" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-1.6-7-2.6-.6M1.6-7 2.6-.6" stroke-width="2.4"/><path d="M-3.2-14h6.4v7.6h-6.4z" fill="#0F5C6E"/><circle cy="-16.6" r="2.7" fill="#E9BE98"/></g>`;
+    const floors = [0,1,2,3,4,5].map(i => `<g class="tw-floor" data-row="${i}"><g transform="translate(0 ${-i*FH})">
+      <path d="M-92-26H92V0H-92z" fill="#FFFDF8"/>
+      <path class="tw-room" d="M-92-26h68V0h-68z" fill="#E8F1F2"/>
+      <path class="tw-glass" d="M-85-20h20v12h-20zm36 0h16v12h-16z" stroke="#31515A" stroke-width="1"/>
+      <path d="M-75-20v12m34-12v12" stroke="#31515A" stroke-width=".8"/>
+      <path d="M56-26h36V0H56z" fill="#D9E4E6"/>
+      <path class="tw-noshaft" d="M66-20h16v12H66zm8 0v12" fill="#B9D6DC" stroke="#31515A" stroke-width="1"/>
+      <path d="M-24-26V0M56-26V0" stroke="#7E9BA2" stroke-width="1.2"/>
+      <path d="M-92 0H92M-92-26V0M92-26V0" stroke="#20383D" stroke-width="2"/></g></g>`).join('');
+    const flights = [0,1,2,3,4].map(i => {
+      const left=i%2===0, n=6;
+      let d=`M${left?-20:52} ${-i*FH}`;
+      for (let s=0;s<n;s++) d+=`v${(-FH/n).toFixed(2)}h${left?12:-12}`;
+      return `<path class="tw-flight" data-row="${i}" d="${d}" fill="none" stroke="#8FA9AF" stroke-width="2" stroke-linejoin="round"/>`;
+    }).join('');
+    $('tower').innerHTML = `
+      <use href="#tree" x="352" y="84" width="54" height="92"/>
+      <path d="M0 174h424" stroke="#91ADB3" stroke-width="2"/>
+      <g id="tw-cam" class="tw-move">
+        ${floors}${flights}
+        <g id="tw-roof" class="tw-move"><path d="M-98 0h196v-6H-98z" fill="#0F5C6E" stroke="#122026" stroke-width="1.6" stroke-linejoin="round"/><path d="M-62-6v-7h13v7" fill="#C6D9DC" stroke="#20383D" stroke-width="1.4"/></g>
+        <g id="tw-cabin"><path d="M58-24h32V-1H58z" fill="#FFF7E0" stroke="#122026" stroke-width="1.6"/>
+          <g id="tw-lift-sofa" transform="translate(59.7 -16) scale(.2)"><use href="#sofa" width="143" height="73"/></g>
+          <g id="tw-lift-person">${person(74)}</g></g>
+        <g id="tw-carry">${person(-21)}<g transform="translate(-15.7 -19) scale(.22)"><use href="#sofa" width="143" height="73"/></g>${person(21)}</g>
+      </g>
+      <g id="tw-label" class="tw-move"><path d="M-92-13h80q5 0 5 5l6 8-6 8q0 5-5 5h-80q-5 0-5-5V-8q0-5 5-5Z" fill="#F5B727" stroke="#122026" stroke-width="1.5" stroke-linejoin="round"/><text id="tw-text" x="-52" y="4.6" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="700" fill="#122026"></text></g>`;
+  }
+
+  function updateTower(play=true) {
+    if (at!=='st' && at!=='st2') return;
+    if (!$('tw-cam')) buildTower();
+    const from=at==='st';
+    const n=from?S.von:S.nach;
+    const lift=from?S.vl:S.nl;
+    const top=Math.max(n,1);
+    const scale=Math.min(1.35,156/((top+1)*FH+14));
+    $('tw-cam').style.transform=`translate(230px,174px) scale(${scale})`;
+    $('tw-roof').style.transform=`translateY(${-(top+1)*FH}px)`;
+    $('tw-label').style.transform=`translate(${230-100*scale}px,${174-(n+.5)*FH*scale}px)`;
+    $('tw-text').textContent=F[n];
+    $('tower').querySelectorAll('.tw-floor').forEach(el => {
+      const i=Number(el.dataset.row);
+      el.classList.toggle('off',i>top);
+      el.classList.toggle('home',i===n);
+    });
+    $('tower').querySelectorAll('.tw-flight').forEach(el => el.classList.toggle('off',Number(el.dataset.row)>=top));
+    $('tower').classList.toggle('has-lift',lift!=='no');
+    $('tw-lift-sofa').style.display=lift==='yes'?'':'none';
+    $('tw-lift-person').style.display=lift==='people'?'':'none';
+    $('tw-carry').style.display=lift==='yes'?'none':'';
+    $('tower').setAttribute('aria-label',`${F[n]}. `+(lift==='yes'?'Die Möbel fahren mit dem Aufzug.':'Die Möbel werden über die Treppe getragen.'));
+
+    // Moving out ends at the front door, moving in ends in the flat.
+    const stairs=[...Array(n+1).keys()].map(i => `translate(${WAY(i)}px,${-i*FH}px)`);
+    const shaft=['translateY(0px)',`translateY(${-n*FH}px)`];
+    if (from) {stairs.reverse();shaft.reverse();}
+    const run=(el,frames) => {
+      el.getAnimations?.().forEach(a => a.cancel());
+      el.style.transform=frames[frames.length-1];
+      if (play && n && el.animate && !reduce.matches) {
+        el.animate(frames.map(transform => ({transform})),{duration:420+n*170,delay:220,fill:'backwards',easing:'ease-in-out'});
+      }
+    };
+    run($('tw-carry'),stairs);
+    run($('tw-cabin'),lift==='people'?['translateY(0px)','translateY(0px)']:shaft);
   }
 
   function fitScene() {
@@ -732,6 +811,7 @@
           <input type="file" id="photos" class="photo-input" accept="image/*" multiple aria-describedby="photo-count">
           <label class="photo-button" for="photos">${icon('camera')}<span>Fotos auswählen<small id="photo-count" role="status">Optional, mehrere möglich</small></span></label>
         </div>
+        <label class="quote-check"><input type="checkbox" id="contact-quote" name="kostenvoranschlag"${contact.quote?' checked':''}><span>Ich brauche einen schriftlichen Kostenvoranschlag<small>Zum Beispiel für Jobcenter, Sozialamt oder Arbeitgeber</small></span></label>
         <label class="field">Möchten Sie uns noch etwas sagen? <em>(optional)</em>
           <textarea id="contact-notes" maxlength="1500" placeholder="z. B. enge Treppe, Schlüssel beim Nachbarn">${esc(contact.notes)}</textarea>
         </label>
@@ -786,10 +866,12 @@
     const oldHeight=$('scene').getBoundingClientRect().height;
     document.body.classList.toggle('working',!isHome);
     document.body.classList.toggle('result',at==='pr');
+    document.body.classList.toggle('floors',at==='st'||at==='st2');
     document.body.classList.toggle('requesting',at==='req'||at==='done');
     updateIntro();
     fitScene();
     updateScene();
+    updateTower();
     updateTop();
     view.className=at==='it'?'wide':'';
     if (isHome) {
@@ -849,7 +931,7 @@
     S={...saved,it:Object.assign(Object.create(null),saved.it),mz:Object.assign(Object.create(null),saved.mz)};
   }
 
-  // Answers survive a reload in this tab. Name, phone and notes are never stored.
+  // Answers survive a reload in this tab. Name, phone, notes and the quote wish are never stored.
   const STORE='daheim-1';
   function save() {
     try {
@@ -1049,6 +1131,11 @@
   $('inquire').addEventListener('click',()=>{
     if (at==='art') navigate('req','',{direct:true});
   });
+  $('quote').addEventListener('click',()=>{
+    if (at!=='art') return;
+    contact.quote=true;
+    navigate('req','',{direct:true});
+  });
   $('back').addEventListener('click',goBack);
 
   view.addEventListener('input',e=>{
@@ -1066,6 +1153,7 @@
       else planDone.delete(Number(t.dataset.todo));
       save();
     }
+    if (t.id==='contact-quote') contact.quote=t.checked;
     if (t.id==='photos') {
       const n=t.files.length;
       $('photo-count').textContent=n ? (n===1?'1 Foto ausgewählt':n+' Fotos ausgewählt') : 'Optional, mehrere möglich';
@@ -1091,6 +1179,7 @@
       const key=at==='st'?'von':'nach';
       S[key]=Number(d.floor);
       view.querySelectorAll('[data-floor]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+      updateTower();
       updateTop();
       return;
     }
@@ -1099,6 +1188,7 @@
       S[from?'vl':'nl']=d.lift;
       S[from?'va':'na']=d.lift==='yes';
       view.querySelectorAll('[data-lift]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+      updateTower();
       updateTop();
       return;
     }
@@ -1155,7 +1245,7 @@
       S=initialState();
       completed=new Set();
       planDone=new Set();
-      contact.name='';contact.reach='';contact.notes='';contact.mode='Fotos';
+      contact.name='';contact.reach='';contact.notes='';contact.mode='Fotos';contact.quote=false;
       otherText='';
       directRequest=false;
       previousAt=at;

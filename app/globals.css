@@ -67,6 +67,18 @@ svg{display:block;max-width:100%}
 .scene svg{display:block;width:100%;height:100%;overflow:visible}
 .scene .moving{transition:transform .47s var(--ease),opacity .32s ease;transform-box:view-box;transform-origin:0 0}
 .scene .fade{transition:opacity .32s ease}
+.scene .dusk{transition:opacity 1.1s ease,fill 1.1s ease,transform 1.1s ease}
+#tower{display:none}
+.tw-move{transition:transform .42s var(--ease)}
+.tw-floor,.tw-flight{transition:opacity .3s ease,transform .42s var(--ease)}
+.tw-floor.off,.tw-flight.off{opacity:0;transform:translateY(16px)}
+.tw-room,.tw-glass{transition:fill .3s ease}
+.tw-glass{fill:#B9D6DC}
+.tw-floor.home .tw-room{fill:#FFE39A}
+.tw-floor.home .tw-glass{fill:#FFF9E6}
+#tw-cabin{display:none}
+.has-lift #tw-cabin{display:block}
+.has-lift .tw-noshaft{display:none}
 .scene .cargo-item{transition:transform .35s var(--ease),opacity .28s ease;transform-box:view-box;transform-origin:0 0}
 .scene .inkline{stroke:#20383D;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .scene .fine{stroke:#31515A;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -105,6 +117,17 @@ svg{display:block;max-width:100%}
 .process-no:after{content:"";height:1px;flex:1;background:#AAC4C8}
 .process h3{font-size:1.32rem;line-height:1.35;margin-bottom:8px}
 .process p{color:var(--muted);max-width:32ch}
+.payer{display:grid;grid-template-columns:1fr 1fr;gap:65px;align-items:center;border-top:0}
+.payer p{color:var(--muted);max-width:52ch;margin:20px 0 28px;line-height:1.65}
+.payer-steps{list-style:none;counter-reset:s;margin:0;padding:8px 28px;background:var(--white);border:1.5px solid var(--line);border-radius:15px}
+.payer-steps li{counter-increment:s;position:relative;padding:20px 0 20px 52px;border-bottom:1px solid var(--line)}
+.payer-steps li:last-child{border-bottom:0}
+.payer-steps li:before{content:counter(s);position:absolute;left:0;top:20px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--yellow);font:750 1rem/1 var(--display)}
+.payer-steps strong,.payer-steps span{display:block}
+.payer-steps span{color:var(--muted)}
+.quote-check{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;margin-bottom:18px;border:1.5px solid #B7C7CB;border-radius:12px;background:var(--white);font-weight:600;cursor:pointer}
+.quote-check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--petrol)}
+.quote-check small{display:block;font-weight:400;font-size:.88rem;color:var(--muted)}
 .faq{display:grid;grid-template-columns:.86fr 1.4fr;gap:65px;border-top:0}
 .faq-list{border-top:1px solid #BDCBCF}
 details{border-bottom:1px solid #BDCBCF}
@@ -125,6 +148,9 @@ body.working .hero.shell{width:min(100% - 40px,920px)}
 body.working .scene{height:116px;margin:6px auto 15px;max-width:640px;overflow:hidden}
 body.working .scene>svg{transform-origin:50% 50%}
 body.working.result .scene{height:150px;margin:8px auto 12px}
+body.working.floors .scene{height:190px}
+body.floors #world{position:absolute;visibility:hidden}
+body.floors #tower{display:block}
 body.working.requesting .scene{display:none}
 body.working.requesting #view{margin-top:30px}
 .calc-top{display:flex;align-items:center;justify-content:space-between;gap:15px;min-height:76px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -342,6 +368,8 @@ textarea{resize:vertical;min-height:110px}
   .process-no{font-size:2rem;grid-row:1/3;margin:0;align-items:flex-start;gap:0}
   .process-no:after{display:none}
   .process h3{font-size:1.1rem;margin-bottom:5px}
+  .payer{grid-template-columns:1fr;gap:30px}
+  .payer-steps{padding:4px 18px}
   .faq{grid-template-columns:1fr;gap:25px}
   summary{min-height:65px;font-size:.98rem}
   details>p{padding-right:12px;font-size:.94rem}
@@ -349,6 +377,7 @@ textarea{resize:vertical;min-height:110px}
   body.working .hero.shell{width:calc(100% - 36px)}
   body.working .scene,body.working.result .scene{height:80px;margin:5px auto 12px;width:100%}
   body.working.result .scene{height:102px;margin-bottom:9px}
+  body.working.floors .scene{height:152px}
   .calc-top{min-height:62px;gap:9px;padding:5px 0;flex-wrap:wrap}
   .calc-back{gap:4px;font-size:.9rem}
   .calc-back svg{width:18px;height:18px}
@@ -464,6 +493,7 @@ textarea{resize:vertical;min-height:110px}
   .hero-copy{margin-top:12px}
   body.working .scene{height:69px;margin:3px auto 8px}
   body.working.result .scene{height:84px}
+  body.working.floors .scene{height:116px}
 }
 @media(max-height:680px) and (min-width:851px){
   .site-header{min-height:76px}

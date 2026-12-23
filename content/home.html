@@ -360,6 +360,9 @@
           <linearGradient id="sunlight" x1="0" x2="1" y1="0" y2="1">
             <stop stop-color="#FFE7A0" stop-opacity=".85"/><stop offset="1" stop-color="#FFF5D0" stop-opacity=".18"/>
           </linearGradient>
+          <radialGradient id="dusk-glow">
+            <stop stop-color="#F7B765" stop-opacity=".85"/><stop offset=".55" stop-color="#F9D3A0" stop-opacity=".5"/><stop offset="1" stop-color="#F8F7F4" stop-opacity="0"/>
+          </radialGradient>
           <pattern id="roof-lines" patternUnits="userSpaceOnUse" width="12" height="8" patternTransform="skewX(20)">
             <path d="M0 1h12M5 1v7" stroke="#69929A" stroke-width="1" opacity=".55" fill="none"/>
           </pattern>
@@ -444,7 +447,8 @@
 
         <!-- Der Stuttgarter Talkessel -->
         <g id="landscape">
-          <circle cx="459" cy="90" r="54" fill="#FBE8AF"/>
+          <ellipse id="dusk" class="dusk" cx="500" cy="150" rx="520" ry="150" fill="url(#dusk-glow)" opacity="0"/>
+          <circle id="sun" class="dusk" cx="459" cy="90" r="54" fill="#FBE8AF"/>
           <path d="M459 26v-9m-46 27-7-7m-10 54h-11m125-47 8-8m4 53h10" stroke="#E4C16C" stroke-width="2" stroke-linecap="round" fill="none"/>
           <g fill="#FFF" stroke="#C1D5D8" stroke-width="1.4" stroke-linejoin="round">
             <path d="M284 66q0-10 12-12 3-16 21-16 16 0 21 14 15-5 21 9 12-2 15 5Z"/>
@@ -754,6 +758,7 @@
           <text id="distance-text" x="462.5" y="141" text-anchor="middle" fill="#0F5C6E" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="650"></text>
         </g>
       </svg>
+      <svg id="tower" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 424 184" preserveAspectRatio="xMidYMax meet" role="img"></svg>
     </figure>
 
     <div class="service-bar" id="services" role="group" aria-label="Leistung wählen">
@@ -807,6 +812,18 @@
         </ol>
       </section>
     </div>
+    <section class="section shell payer" aria-labelledby="payer-title">
+      <div>
+        <h2 class="section-title" id="payer-title">Zahlt jemand anderes Ihren Umzug?</h2>
+        <p>Jobcenter, Sozialamt oder Arbeitgeber übernehmen manchmal die Kosten. Dafür brauchen Sie meist einen schriftlichen Kostenvoranschlag. Den bekommen Sie von uns kostenlos.</p>
+        <button type="button" class="main-button" id="quote">Kostenvoranschlag anfragen<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+      <ol class="payer-steps">
+        <li><strong>Kostenvoranschlag holen</strong><span>Wir schreiben auf, was der Umzug kostet.</span></li>
+        <li><strong>Einreichen und Zusage abwarten</strong><span>Ob und wie viel übernommen wird, entscheidet die Stelle.</span></li>
+        <li><strong>Erst dann beauftragen</strong><span>Sonst müssen Sie vielleicht selbst zahlen.</span></li>
+      </ol>
+    </section>
     <section class="section shell faq" aria-labelledby="faq-title">
       <h2 class="section-title" id="faq-title">Noch Fragen?</h2>
       <div class="faq-list">
