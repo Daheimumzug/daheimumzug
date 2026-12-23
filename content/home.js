@@ -76,8 +76,12 @@
     Klavier:['Klavier tragen',0],
     Tresor:['Tresor tragen',0],
     Teppichboden:['Teppichboden entfernen',0],
-    Dübellöcher:['Kleine Dübellöcher schließen',0]
+    Dübellöcher:['Kleine Dübellöcher schließen',0],
+    Streichen:['Innenwände weiß streichen',0]
   };
+
+  // Shown but not selectable until the trade is registered.
+  const soon = [['End&shy;reinigung','clean'],['Laminat, Vinyl','floor']];
 
   const T = {
     ob:[['k','Keller oder Garage'],['z','Ein Zimmer'],['w4','Wohnung bis 40 m²'],['w6','Wohnung bis 60 m²'],['w8','Wohnung bis 80 m²'],['w9','Wohnung über 80 m²'],['h','Haus bis 130 m²'],['h2','Haus bis 200 m²'],['h3','Haus über 200 m²'],
@@ -86,7 +90,7 @@
   };
 
   const drawings = {
-    Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',Teppichboden:'carpet',Dübellöcher:'holes',
+    Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',Teppichboden:'carpet',Dübellöcher:'holes',Streichen:'paint',
     w4:'houseblock',w6:'houseblock',w8:'houseblock',w9:'houseblock',
     h:'home',h2:'home',h3:'home',f1:'houseblock',f2:'shop',f3:'cartons',f4:'box'
   };
@@ -95,7 +99,8 @@
     Halteverbot:'Halte&shy;verbot',
     Küche:'Einbau&shy;küche',
     Teppichboden:'Teppich&shy;boden',
-    Dübellöcher:'Dübel&shy;löcher'
+    Dübellöcher:'Dübel&shy;löcher',
+    Streichen:'Weiß streichen'
   };
 
   const F = ['Erdgeschoss','1. Stock','2. Stock','3. Stock','4. Stock','5. Stock'];
@@ -479,7 +484,7 @@
   function extrasPage() {
     const empty=!ex().length && !ph().length;
     return `${includedCopy()}
-      <div class="pieces">${av().map(piece).join('')}</div>
+      <div class="pieces">${av().map(piece).join('')}${soon.map(([name,pic])=>`<div class="piece coming"><div class="piece-main">${icon(pic)}<span class="piece-name">${name}</span><span class="soon">Demnächst</span></div></div>`).join('')}</div>
       <p class="hint">Sondermüll wie Farben, Öl oder Asbest klären wir vorher mit Ihnen. Bei Häusern von vor November 1993 prüfen wir erst, ob im alten Boden Asbest sein kann. Preise nach Fotos oder auf Anfrage sind noch nicht eingerechnet.</p>
       <form class="other-form" id="other-form">
         <label class="field">Etwas anderes Schweres?
