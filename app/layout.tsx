@@ -5,9 +5,9 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
-const title = "DaheimUmzug | Umzug und Entrümpelung in Stuttgart und Umgebung";
+const title = "Entrümpelung in Stuttgart und Umgebung | DaheimUmzug";
 const description =
-  "Umzug und Entrümpelung in Stuttgart und Umgebung. Richtpreis in wenigen Schritten sehen, ganz ohne Kontaktdaten.";
+  "Keller, Wohnung oder Haus räumen lassen in Stuttgart und Umgebung. Richtpreis in wenigen Schritten sehen, ganz ohne Kontaktdaten.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.daheimumzug.de"),

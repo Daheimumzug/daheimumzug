@@ -66,69 +66,41 @@
   }
 
   const P = {
-    zi:{1:[390,490],2:[590,750],3:[850,1050],4:[1090,1350],5:[1390,1750]},
-    mn:[0,30,35,60],
-    km:{1:3.3,2:4,3:5,4:6,5:7},
     ob:{k:[320,450],z:[290,420],w4:[690,890],w6:[890,1190],w8:[1120,1490],w9:[1390,1790],h:[1690,2190]},
     fl:[.85,1,1.25]
   };
 
-  const PM = {
-    Bett:['Bett',10,15,25],
-    Etagenbett:['Etagenbett',20,30,45],
-    'Großer Schrank':['Großer Schrank',25,40,60],
-    'Kleiner Schrank':['Kleiner Schrank',10,15,25],
-    Tisch:['Tisch',5,5,10],
-    Regal:['Regal',5,5,10]
-  };
-
   const X = {
-    Waschmaschine:['Waschmaschine anschließen',35],
-    '20 Kartons':['20 leere Kartons liefern',60],
     Halteverbot:['Halteverbotszone',95],
-    Küche:['Einbauküche abbauen',0],
+    Küche:['Einbauküche abbauen und entsorgen',0],
     Klavier:['Klavier tragen',0],
     Tresor:['Tresor tragen',0],
-    Einpacken:['Einpackservice',0,1],
-    Entsorgen:['Einzelne Dinge entsorgen',0,1],
     Endreinigung:['Endreinigung',0,1]
   };
 
   const T = {
-    art:[['u','Umzug'],['e','Entrümpelung'],['b','Beides']],
-    zi:[1,2,3,4,5].map(n => [n,n < 5 ? String(n) : '5+']),
-    ob:[['k','Keller'],['z','Ein Zimmer'],['w4','Wohnung bis 40 m²'],['w6','Wohnung bis 60 m²'],['w8','Wohnung bis 80 m²'],['w9','Wohnung über 80 m²'],['h','Haus bis 130 m²']],
-    fl:[[0,'Wenig','Man kommt überall durch'],[1,'Normal','Normal eingerichtet'],[2,'Sehr voll','Bis unter die Decke']],
-    mo:[['n','Nein, machen wir selbst'],['ab','Nur Abbau'],['auf','Nur Aufbau'],['x','Abbau und Aufbau']]
+    ob:[['k','Keller oder Garage'],['z','Ein Zimmer'],['w4','Wohnung bis 40 m²'],['w6','Wohnung bis 60 m²'],['w8','Wohnung bis 80 m²'],['w9','Wohnung über 80 m²'],['h','Haus bis 130 m²']],
+    fl:[[0,'Wenig','Man kommt überall durch'],[1,'Normal','Normal eingerichtet'],[2,'Sehr voll','Bis unter die Decke']]
   };
 
   const drawings = {
-    Bett:'bed',Etagenbett:'bunk','Großer Schrank':'wardrobe','Kleiner Schrank':'cupboard',
-    Tisch:'table',Regal:'shelf',Waschmaschine:'washer','20 Kartons':'cartons',
-    Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',
-    Einpacken:'pack',Entsorgen:'dispose',Endreinigung:'clean',
-    k:'cellar',z:'room',w4:'houseblock',w6:'houseblock',w8:'houseblock',w9:'houseblock',h:'home'
+    Halteverbot:'parking',Küche:'kitchen',Klavier:'piano',Tresor:'safe',Endreinigung:'clean',
+    w4:'houseblock',w6:'houseblock',w8:'houseblock',w9:'houseblock'
   };
 
   const labels = {
-    Waschmaschine:'Wasch&shy;maschine anschließen',
-    '20 Kartons':'20 leere Kartons',
     Halteverbot:'Halte&shy;verbot',
-    Küche:'Einbauküche abbauen',
-    Endreinigung:'End&shy;reinigung',
-    Einpacken:'Einpacken',
-    Entsorgen:'Einzelnes entsorgen',
-    Klavier:'Klavier',
-    Tresor:'Tresor',
-    Etagenbett:'Etagen&shy;bett'
+    Küche:'Einbau&shy;küche',
+    Endreinigung:'End&shy;reinigung'
   };
 
   const F = ['Erdgeschoss','1. Stock','2. Stock','3. Stock','4. Stock','5. Stock'];
   const lifts = [['yes','Ja, auch für Möbel','lift'],['people','Nur für Personen','person'],['no','Nein','cellar']];
   const initialState = () => ({
-    art:'',a:null,b:null,sa:'',ha:'',sb:'',hb:'',zi:0,ob:'',fl:'',
-    von:0,va:false,nach:0,na:false,vl:'no',nl:'no',
-    it:Object.create(null),mz:Object.create(null),mo:'',dat:''
+    // art: k cellar, z room, w flat, h house. ob adds the size of a flat.
+    art:'',a:null,sa:'',ha:'',ob:'',fl:'',
+    von:0,va:false,vl:'no',
+    it:Object.create(null),dat:''
   });
   let S = initialState();
   const contact = {name:'',reach:'',mode:'Fotos',notes:'',quote:false};
@@ -146,25 +118,13 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const view = $('view');
   const has = (obj,key) => Object.prototype.hasOwnProperty.call(obj,key);
-  const U = () => S.art !== 'e';
-  const E = () => S.art !== 'u';
   const nm = k => (T[k].find(o => String(o[0]) === String(S[k])) || ['',''])[1];
-  const av = () => U()
-    ? [...Object.keys(X).slice(0,5),'Einpacken',E() ? 'Tresor' : 'Entsorgen','Endreinigung']
-    : ['Küche','Klavier','Tresor','Halteverbot','Endreinigung'];
+  const av = () => Object.keys(X);
   const ex = () => av().filter(k => S.it[k] && X[k][1]);
-  const ph = () => Object.keys(S.it).filter(k => !has(X,k) || (!X[k][1] && av().includes(k)));
-  const one = k => ['Küche','Halteverbot','Klavier','Tresor','Einpacken','Entsorgen','Endreinigung'].includes(k);
-  const mc = () => ({ab:1,auf:2,x:3}[S.mo]);
-  const mk = () => U() && mc() ? Object.keys(PM).filter(k => S.mz[k]) : [];
-  const ms = () => mk().reduce((t,k) => t + PM[k][mc()] * S.mz[k],0);
-  const mp = () => mk().length ? Math.max(P.mn[mc()],ms()) : 0;
-  const mw = () => U() && mc() && !mk().length;
-  const km = () => S.a && S.b ? road(S.a,S.b) : 0;
-  const long = () => U() && km() > 200;
-  const outside = () => !!S.a && (E() || S.b) && !(near(S.a) || (!E() && near(S.b)));
-  const far = () => long() || outside();
-  const ready = () => !!(S.art && S.a && (!U() || (S.b && S.zi)) && (!E() || (S.ob && S.fl !== '')));
+  const ph = () => Object.keys(S.it).filter(k => !has(X,k) || !X[k][1]);
+  const one = k => has(X,k);
+  const far = () => !!S.a && !near(S.a);
+  const ready = () => !!(S.art && S.a && S.ob && S.fl !== '');
   // A cellar or a whole house has no floor of its own to ask or charge for.
   const flat = () => !['k','h'].includes(S.ob);
   const euro = n => n.toLocaleString('de-DE') + '\u00a0€';
@@ -172,18 +132,9 @@
   function price(base=false) {
     let a=0,b=0;
     const ad = (x,y) => { a+=x;b+=y; };
-    if (U()) {
-      const t = ((S.va ? 0 : S.von) + (S.na ? 0 : S.nach))*25*(.6+S.zi*.4);
-      const k = Math.max(0,km()-20)*P.km[S.zi];
-      ad(...P.zi[S.zi]);
-      ad(t+k,(t+k)*1.2);
-    }
-    if (E()) {
-      const q = P.fl[S.fl]*(U() ? .9 : 1);
-      const t = (S.va || !flat() ? 0 : S.von)*30*({k:1,z:1,w4:1.4,w6:1.8,w8:2.1,w9:2.4,h:2.5}[S.ob]);
-      ad(P.ob[S.ob][0]*q+t,P.ob[S.ob][1]*q+t*1.2);
-    }
-    if (!base) ad(mp(),mp());
+    const q = P.fl[S.fl];
+    const t = (S.va || !flat() ? 0 : S.von)*30*({k:1,z:1,w4:1.4,w6:1.8,w8:2.1,w9:2.4,h:2.5}[S.ob]);
+    ad(P.ob[S.ob][0]*q+t,P.ob[S.ob][1]*q+t*1.2);
     if (!base) for (const k of ex()) {
       const x = X[k][1]*S.it[k];
       ad(x,x);
@@ -193,26 +144,15 @@
   }
 
   const currentPrice = base => far() ? 'Preis auf Anfrage' : price(base);
-  const way = () => {
-    const s = S.art === 'e'
-      ? ['art','a','ob','fl','st','it','dat','pr']
-      : S.art === 'b'
-      ? ['art','a','b','zi','ob','fl','st','st2','mo','mz','it','dat','pr']
-      : ['art','a','b','zi','st','st2','mo','mz','it','dat','pr'];
-    return s.filter(k => k === 'mz' ? S.mo && S.mo !== 'n' : k !== 'st' || U() || flat());
-  };
+  const way = () => ['art','a','ob','fl','st','it','dat','pr']
+    .filter(k => k === 'ob' ? !S.art || S.art === 'w' : k !== 'st' || flat());
 
   const question = () => ({
-    art:'Was steht bei Ihnen an?',
-    a:U() ? 'Wo wohnen Sie jetzt?' : 'Wo steht das Haus oder die Wohnung?',
-    b:'Wo ziehen Sie hin?',
-    zi:'Wie viele Zimmer?',
-    ob:'Was soll weg?',
+    art:'Was soll weg?',
+    a:'Wo sollen wir räumen?',
+    ob:'Wie groß ist die Wohnung?',
     fl:'Wie voll ist es?',
-    st:U() ? 'In welchem Stock wohnen Sie jetzt?' : 'In welchem Stock ist die Wohnung?',
-    st2:'In welchen Stock ziehen Sie?',
-    mo:'Sollen wir Möbel ab- oder aufbauen?',
-    mz:'Welche Möbel, und wie viele?',
+    st:'In welchem Stock ist es?',
     it:'Noch etwas Besonderes?',
     dat:'Wann soll es losgehen?',
     pr:'Ihr Richtpreis',
@@ -256,17 +196,10 @@
   const floorText = (k,l) => F[S[k]] + (S[k] ? ', '+({
     yes:'Aufzug auch für Möbel',people:'Aufzug nur für Personen',no:'ohne Aufzug'
   }[S[l]]) : '');
-  const serviceName = () => S.art === 'b' ? 'Umzug und Entrümpelung' : nm('art');
-
   function updateIntro() {
-    const copy = {
-      u:['Tragen und Fahrt.','Ab-/Aufbau, Einpacken.'],
-      e:['Räumen &amp; Entsorgen.','Endreinigung.'],
-      b:['Tragen &amp; Entsorgen.','Ab-/Aufbau, Einpacken.']
-    }[S.art];
-    $('intro-copy').innerHTML = copy
-      ? `<strong class="included-word">Inklusive:</strong> ${copy[0]}<br><strong>Nicht enthalten:</strong> ${copy[1]}`
-      : 'Sie sehen sofort die Preisspanne und was drin ist. Ganz ohne Kontaktdaten.';
+    $('intro-copy').innerHTML = S.art
+      ? '<strong class="included-word">Inklusive:</strong> Räumen, Entsorgen, besenrein.<br><strong>Nicht enthalten:</strong> Sondermüll, Endreinigung.'
+      : 'Entrümpelung in Stuttgart und Umgebung. Preisspanne sofort sehen, ganz ohne Kontaktdaten.';
     $('start').disabled = !S.art;
     $('start').firstChild.nodeValue = editTarget ? 'Übernehmen' : 'Weiter';
     document.querySelectorAll('[data-service]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.service===S.art)));
@@ -287,68 +220,35 @@
 
   function updateScene() {
     const selected = !!S.art;
-    const move = selected && U();
-    const clear = selected && E();
-    const both = S.art === 'b';
     const finished = ['pr','req','done'].includes(at) && ready();
-    const route = move && S.a && S.b && !['art','a','b'].includes(at);
-    const truckX = !selected ? 356 : both ? (route ? 532 : 430) : (route ? 505 : 343);
-    const truckY = 184;
-    const binX = both ? 245 : 411;
+    const binX = 411;
     const binY = 225;
     $('dusk').style.opacity = finished ? '1' : '0';
     $('sun').style.fill = finished ? '#F6A94E' : '#FBE8AF';
     $('sun').style.transform = finished ? 'translateY(24px)' : 'none';
-    pose('truck',truckX,truckY,1,selected && !move ? 0 : 1);
-    pose('new-home',0,0,1,clear && !move ? .16 : 1);
-    $('home-light').style.opacity = move ? '1' : '0';
-    $('truck-open').style.opacity = move && !finished ? '1' : '0';
-    $('truck-brand').style.opacity = move && !finished ? '0' : '1';
     $('old-decor').style.opacity = finished ? '0' : '1';
     $('tidy-shine').style.opacity = finished ? '1' : '0';
-    pose('container-back',binX,binY,1,clear ? 1 : 0);
-    pose('container-front',binX,binY,1,clear ? 1 : 0);
-
-    if (move && finished) {
-      pose('sofa-travel',733,207,.84,1);
-    } else if (move) {
-      pose('sofa-travel',truckX+19,truckY+42,.73,1);
-    } else if (clear && finished) {
-      pose('sofa-travel',binX+32,binY+3,.8,1);
-    } else {
-      pose('sofa-travel',113,202,.91,1);
-    }
-
-    if (clear) {
+    if (finished) pose('sofa-travel',binX+32,binY+3,.8);
+    else pose('sofa-travel',113,202,.91);
+    if (selected) {
       pose('box-travel',binX+53,binY-3,.9,1,-7);
       pose('little-box-travel',binX+112,binY+1,.63,1,9);
-    } else if (move && finished) {
-      pose('box-travel',717,238,.67,1);
-      pose('little-box-travel',846,241,.58,1);
-    } else if (move && S.zi) {
-      pose('box-travel',truckX+133,truckY+54,.87,1);
-      pose('little-box-travel',truckX+103,truckY+64,.58,1);
     } else {
-      pose('box-travel',100,112,.88,1);
-      pose('little-box-travel',84,123,.59,1);
+      pose('box-travel',100,112,.88);
+      pose('little-box-travel',84,123,.59);
     }
 
-    fillCargo('truck-cargo',move ? S.zi*2 : 0);
-    const count = S.ob ? Math.min(7,Math.max(1,
-      ({k:3,z:2,w4:4,w6:5,w8:5,w9:6,h:6}[S.ob])+(S.fl === '' ? 0 : S.fl-1)
+    const count = S.art ? Math.min(7,Math.max(1,
+      ({k:3,z:2,w4:4,w6:5,w8:5,w9:6,h:6}[S.ob] || 4)+(S.fl === '' ? 0 : S.fl-1)
     )) : 0;
-    fillCargo('container-cargo',clear ? count : 0);
-    $('distance-label').style.opacity = route ? '1' : '0';
-    $('distance-text').textContent = route ? `ca. ${km()} km` : '';
-    $('scene-desc').textContent = !selected
-      ? 'Ein gelbes Sofa steht im alten Zuhause. Davor wartet der Transporter. Rechts liegt das neue Zuhause.'
-      : (finished ? 'Das alte Zuhause ist leer. ' : '') +
-        (move ? (finished ? 'Das gelbe Sofa steht im neuen Zuhause. ' : 'Das gelbe Sofa steht im Transporter. ') : '') +
-        (clear ? 'Die ausgeräumten Dinge liegen im Container. ' : '') +
-        (route ? `Die geschätzte Strecke beträgt ${km()} Kilometer.` : '');
+    fillCargo('container-cargo',count);
+    $('scene-desc').textContent = finished
+      ? 'Die Wohnung ist leer und sauber. Das gelbe Sofa und die Kisten liegen im Container.'
+      : selected ? 'Das gelbe Sofa steht noch in der Wohnung. Die ersten Kisten liegen schon im Container.'
+      : 'Ein gelbes Sofa und Kisten stehen in der Wohnung. Davor warten Container und Transporter.';
   }
 
-  // Small house for the floor steps: it grows with the chosen floor and shows
+  // Small house for the floor step: it grows with the chosen floor and shows
   // whether the furniture takes the lift or the stairs. x=0 is the centre of
   // the house, y=0 the ground, every floor is FH high.
   const FH = 26;
@@ -386,11 +286,10 @@
   }
 
   function updateTower(play=true) {
-    if (at!=='st' && at!=='st2') return;
+    if (at!=='st') return;
     if (!$('tw-cam')) buildTower();
-    const from=at==='st';
-    const n=from?S.von:S.nach;
-    const lift=from?S.vl:S.nl;
+    const n=S.von;
+    const lift=S.vl;
     const top=Math.max(n,1);
     const scale=Math.min(1.35,156/((top+1)*FH+14));
     $('tw-cam').style.transform=`translate(230px,174px) scale(${scale})`;
@@ -409,10 +308,9 @@
     $('tw-carry').style.display=lift==='yes'?'none':'';
     $('tower').setAttribute('aria-label',`${F[n]}. `+(lift==='yes'?'Die Möbel fahren mit dem Aufzug.':'Die Möbel werden über die Treppe getragen.'));
 
-    // Moving out ends at the front door, moving in ends in the flat.
-    const stairs=[...Array(n+1).keys()].map(i => `translate(${WAY(i)}px,${-i*FH}px)`);
-    const shaft=['translateY(0px)',`translateY(${-n*FH}px)`];
-    if (from) {stairs.reverse();shaft.reverse();}
+    // The furniture ends at the front door.
+    const stairs=[...Array(n+1).keys()].map(i => `translate(${WAY(i)}px,${-i*FH}px)`).reverse();
+    const shaft=[`translateY(${-n*FH}px)`,'translateY(0px)'];
     const run=(el,frames) => {
       el.getAnimations?.().forEach(a => a.cancel());
       el.style.transform=frames[frames.length-1];
@@ -431,22 +329,6 @@
       : '-18 0 1036 366');
   }
 
-  function roomDrawing(n) {
-    const cells = [
-      [10,10,60,44],
-      [10,10,30,44],[40,10,30,44]
-    ];
-    let paths = '';
-    if (n===1) paths='<path d="M10 10h60v44H10z" fill="#D8E9EB"/>';
-    if (n===2) paths='<path d="M10 10h31v44H10z" fill="#D8E9EB"/><path d="M41 10h29v44H41z" fill="#F5E4BD"/>';
-    if (n>=3) {
-      paths='<path d="M10 10h31v44H10z" fill="#D8E9EB"/><path d="M41 10h29v22H41z" fill="#F5E4BD"/><path d="M41 32h29v22H41z" fill="#B8D5DA"/>';
-      if (n>=4) paths+='<path d="M10 10h31v22H10z" fill="#E8ECE5"/>';
-      if (n===5) paths+='<path d="M10 32h15v22H10z" fill="#F5E4BD"/>';
-    }
-    return `<svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><g stroke="#31565F" stroke-width="2" stroke-linejoin="round">${paths}<path d="M10 10h60v44H10z" fill="none" stroke-width="2.7"/><path d="M28 54h10" stroke="#F8F7F4" stroke-width="4"/><path d="M28 54v-9q9 0 10 9" fill="none" stroke-width="1.4"/><path d="M17 10h11m27 44h7" stroke="#FFF" stroke-width="3"/></g></svg>`;
-  }
-
   function fullDrawing(n) {
     return `<svg class="drawing" viewBox="0 0 80 64" aria-hidden="true">
       <path d="M6 7h68v50H6Z" fill="#F5F7F5" stroke="#31565F" stroke-width="1.8"/>
@@ -459,24 +341,13 @@
     </svg>`;
   }
 
-  function assemblyDrawing(value) {
-    if (value === 'n') return icon('home');
-    const direction = value === 'ab' ? 'M34 13H9m7-6-7 6 7 6m30-6h25m-7-6 7 6-7 6'
-      : value === 'auf' ? 'M9 13h25m-7-6 7 6-7 6m44-6H46m7-6-7 6 7 6'
-      : 'M11 13h58m-51-6-7 6 7 6m44-12 7 6-7 6';
-    return `<svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-cupboard" x="8" y="10" width="64" height="53"/><path d="${direction}" fill="none" stroke="#0F5C6E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  }
-
   function choices(k) {
-    const classes = k==='zi' ? ' rooms' : k==='ob' ? ' objects' : '';
-    return `<div class="choices${classes}" role="group" aria-label="${esc(question())}">${T[k].map(o => {
-      const image = k==='zi' ? roomDrawing(o[0]) :
-        k==='ob' ? icon(drawings[o[0]]) :
-        k==='fl' ? fullDrawing(o[0]) :
-        assemblyDrawing(o[0]);
-      const name = k==='zi' ? `${o[1]} Zimmer` : o[1];
-      return `<button class="choice" type="button" data-value="${o[0]}" ${pressed(String(S[k])===String(o[0]))} aria-label="${esc(name+(o[2]?', '+o[2]:''))}">
-        ${image}<span class="choice-text">${o[1]}${o[2]?`<small>${o[2]}</small>`:''}</span>${k==='zi'?'':chevron()}
+    const list = k==='ob' ? T.ob.filter(o => o[0][0]==='w') : T[k];
+    return `<div class="choices${k==='ob'?' objects':''}" role="group" aria-label="${esc(question())}">${list.map(o => {
+      const image = k==='ob' ? icon(drawings[o[0]]) : fullDrawing(o[0]);
+      const name = k==='ob' ? o[1].replace('Wohnung ','') : o[1];
+      return `<button class="choice" type="button" data-value="${o[0]}" ${pressed(String(S[k])===String(o[0]))} aria-label="${esc(o[1]+(o[2]?', '+o[2]:''))}">
+        ${image}<span class="choice-text">${name}${o[2]?`<small>${o[2]}</small>`:''}</span>${chevron()}
       </button>`;
     }).join('')}</div>`;
   }
@@ -492,7 +363,7 @@
         <label class="field">Nr.<input id="number" autocomplete="off" maxlength="8" value="${esc(S['h'+k])}"></label>
       </div>
       <button class="main-button next" id="go" type="submit"${S[k]?'':' disabled'}>${editTarget?'Übernehmen':'Weiter'}${arrow()}</button>
-      <p class="hint">Die Entfernung wird geschätzt. Den genauen Weg klären wir im Angebot.</p>
+      <p class="hint">Wir räumen in Stuttgart und im Umkreis von etwa 100 km.</p>
     </form>`;
   }
 
@@ -568,8 +439,8 @@
   }
 
   function floorPage() {
-    const k=at==='st'?'von':'nach';
-    const l=at==='st'?'vl':'nl';
+    const k='von';
+    const l='vl';
     return `<div class="floor-picks" role="group" aria-label="Stockwerk">
       ${['EG','1','2','3','4','5'].map((name,i) => `<button type="button" class="floor-btn" data-floor="${i}" ${pressed(S[k]===i)} aria-label="${F[i]}">${floorDrawing(i)}<span>${name}</span></button>`).join('')}
     </div>
@@ -581,57 +452,27 @@
   }
 
   function includedCopy() {
-    const lines=[];
-    if (U()) lines.push('Team, Transporter, Tragen und Fahrt. Normale Möbel, Kühlschrank, Waschmaschine und Kartons kommen mit.');
-    if (E()) lines.push('Ausräumen, Abtransport, Entsorgung und besenreine Übergabe.');
-    return `<div class="included-box"><strong>Im Grundpreis enthalten</strong>${lines.map(t=>`<p>${t}</p>`).join('')}</div>`;
+    return `<div class="included-box"><strong>Im Grundpreis enthalten</strong><p>Ausräumen, Abtransport, Entsorgung und besenreine Übergabe.</p></div>`;
   }
 
-  function piece(name,type) {
-    const assembly=type==='mz';
-    const counts=assembly?S.mz:S.it;
-    const selected=!!counts[name];
-    const toggle=!assembly && one(name);
-    const amount=assembly ? PM[name][mc()] : X[name][1];
-    const priceText=amount ? '+ '+euro(amount) : X[name][2] ? 'auf Anfrage' : 'nach Fotos';
-    const accessible=assembly?name:X[name][0];
-    const n=counts[name]||0;
+  function piece(name) {
+    const priceText=X[name][1] ? '+ '+euro(X[name][1]) : X[name][2] ? 'auf Anfrage' : 'nach Fotos';
+    const selected=!!S.it[name];
     return `<div class="piece${selected?' chosen':''}">
-      <button type="button" class="piece-main" data-piece="${esc(name)}" data-kind="${type}" aria-label="${esc(accessible+', '+priceText+(toggle?'':', Anzahl '+n))}" ${pressed(selected)}>
+      <button type="button" class="piece-main" data-piece="${esc(name)}" aria-label="${esc(X[name][0]+', '+priceText)}" ${pressed(selected)}>
         ${icon(drawings[name])}
         <span class="piece-name">${labels[name]||esc(name)}</span>
-        <small>${priceText}${assembly?' / Stück':''}</small>
-        ${toggle && selected?`<span class="piece-check">${tick()}Gewählt</span>`:''}
+        <small>${priceText}</small>
+        ${selected?`<span class="piece-check">${tick()}Gewählt</span>`:''}
       </button>
-      ${selected && !toggle?`<div class="counter">
-        <button type="button" data-adjust="-1" data-name="${esc(name)}" data-kind="${type}" aria-label="${esc(accessible)}, eins weniger">−</button>
-        <span aria-live="polite">${n}</span>
-        <button type="button" data-adjust="1" data-name="${esc(name)}" data-kind="${type}" aria-label="${esc(accessible)}, eins mehr"${n>=20?' disabled':''}>+</button>
-      </div>`:''}
     </div>`;
   }
 
-  function furniturePage() {
-    return `<p class="step-note">${nm('mo')} · mindestens ${euro(P.mn[mc()])}</p>
-      <div class="pieces">${Object.keys(PM).map(n=>piece(n,'mz')).join('')}</div>
-      <p class="hint">Einbauschrank oder etwas Besonderes? Das klären wir über Fotos.</p>
-      ${localTotal()}
-      ${nextButton(mk().length ? (editTarget?'Übernehmen':'Weiter') : 'Weiß ich noch nicht, weiter')}`;
-  }
-
   function extrasPage() {
-    const available=av();
-    const groups=[
-      ['Extra-Service',['Waschmaschine','20 Kartons','Halteverbot','Einpacken','Entsorgen','Endreinigung']],
-      ['Schweres und Küche',['Klavier','Tresor','Küche']]
-    ];
     const empty=!ex().length && !ph().length;
     return `${includedCopy()}
-      ${groups.map(([title,names])=>{
-        const list=names.filter(n=>available.includes(n));
-        return list.length?`<h2 class="subheading">${title}</h2><div class="pieces">${list.map(n=>piece(n,'it')).join('')}</div>`:'';
-      }).join('')}
-      <p class="hint">Einbauküchen bauen wir ab und transportieren oder entsorgen sie. Preise nach Fotos oder auf Anfrage sind noch nicht eingerechnet.</p>
+      <div class="pieces">${av().map(piece).join('')}</div>
+      <p class="hint">Sondermüll wie Farben, Öl oder Asbest klären wir vorher mit Ihnen. Preise nach Fotos oder auf Anfrage sind noch nicht eingerechnet.</p>
       <form class="other-form" id="other-form">
         <label class="field">Etwas anderes Schweres?
           <input id="other-item" maxlength="40" autocomplete="off" placeholder="z. B. Aquarium" value="${esc(otherText)}">
@@ -689,26 +530,13 @@
   }
 
   function includedList() {
-    const items=[];
-    if (U()) {
-      items.push('Team, Transporter, Tragen und Fahrt');
-      items.push(`Normale Möbel aus ${S.zi===1?'einem Zimmer':S.zi+' Zimmern'}, Kühlschrank, Waschmaschine und Kartons`);
-    }
-    if (E()) {
-      items.push('Ausräumen, Abtransport und Entsorgung');
-      items.push('Besenreine Übergabe');
-    }
+    const items=['Ausräumen, Abtransport und Entsorgung','Möbel, Teppiche, Kleidung und Hausrat','Besenreine Übergabe'];
     return `<ul class="included-list">${items.map(s=>`<li>${tick()}<span>${s}</span></li>`).join('')}</ul>`;
   }
 
   function extrasBreakdown() {
     const amounts=[];
     const pending=[];
-    for (const k of mk()) {
-      amounts.push(amountRow(`${S.mz[k]} × ${esc(k)}`,'+ '+euro(PM[k][mc()]*S.mz[k]),nm('mo')));
-    }
-    if (mp()>ms()) amounts.push(amountRow('Aufschlag zum Mindestpreis','+ '+euro(mp()-ms()),`${nm('mo')} mindestens ${euro(mp())}`));
-    if (mw()) pending.push(amountRow(nm('mo'),'nach Fotos'));
     for (const k of ex()) {
       amounts.push(amountRow((S.it[k]>1?S.it[k]+' × ':'')+X[k][0],'+ '+euro(X[k][1]*S.it[k])));
     }
@@ -716,9 +544,8 @@
       pending.push(amountRow((S.it[k]>1?S.it[k]+' × ':'')+(has(X,k)?X[k][0]:esc(k)),has(X,k)&&X[k][2]?'auf Anfrage':'nach Fotos'));
     }
     const omissions=[];
-    if (U() && (!S.mo || S.mo==='n')) omissions.push('Ohne Ab- und Aufbau');
-    if (!S.it.Einpacken || !av().includes('Einpacken')) omissions.push('Einpacken ist nicht enthalten');
-    if (E() && !S.it.Endreinigung) omissions.push('Endreinigung ist nicht enthalten');
+    omissions.push('Sondermüll ist nicht enthalten');
+    if (!S.it.Endreinigung) omissions.push('Endreinigung ist nicht enthalten');
     return `${amounts.length?`<p class="hint" style="margin:0 0 7px">Diese Beträge sind im Richtpreis oben bereits berücksichtigt.</p>${amounts.join('')}`:!pending.length?amountRow('Keine Extras gewählt',euro(0)):''}
       ${pending.length?`<p class="hint" style="margin:13px 0 4px"><strong>Noch nicht im Richtpreis</strong></p>${pending.join('')}`:''}
       ${omissions.length?`<p class="outside-price">${omissions.join('. ')}.</p>`:''}`;
@@ -726,23 +553,12 @@
 
   function answerRows() {
     const rows=[
-      editRow('art','Auftrag',serviceName()),
-      editRow('a',U()?'Von':'Adresse',ad('a'))
+      editRow('art','Was soll weg?',S.art==='w'?'Wohnung':nm('ob')),
+      editRow('a','Adresse',ad('a'))
     ];
-    if (U()) {
-      rows.push(editRow('b','Nach',ad('b')+` · ca. ${km()} km`));
-      rows.push(editRow('zi','Zimmer',nm('zi')));
-    }
-    if (E()) {
-      rows.push(editRow('ob','Was soll weg?',nm('ob')));
-      rows.push(editRow('fl','Wie voll ist es?',nm('fl')));
-    }
-    if (U() || flat()) rows.push(editRow('st',U()?'Bisheriges Stockwerk':'Stockwerk',floorText('von','vl')));
-    if (U()) {
-      rows.push(editRow('st2','Neues Stockwerk',floorText('nach','nl')));
-      rows.push(editRow('mo','Ab- und Aufbau',S.mo==='n'?'Ohne Ab- und Aufbau':nm('mo')));
-      if (mc()) rows.push(editRow('mz','Möbel',mk().map(k=>`${S.mz[k]} × ${esc(k)}`).join(', ') || 'Noch offen'));
-    }
+    if (S.art==='w') rows.push(editRow('ob','Größe',nm('ob')));
+    rows.push(editRow('fl','Wie voll ist es?',nm('fl')));
+    if (flat()) rows.push(editRow('st','Stockwerk',floorText('von','vl')));
     const selected=[...ex(),...ph()];
     rows.push(editRow('it','Extras',selected.map(k=>(S.it[k]>1?S.it[k]+' × ':'')+(has(X,k)?X[k][0]:esc(k))).join(', ')||'Keine'));
     rows.push(editRow('dat','Wunschtermin',dateText(S.dat)));
@@ -753,10 +569,10 @@
     const fixed=S.dat && S.dat!=='x';
     const tasks=[
       [28,'Fotos schicken und Festpreis klären'],
-      [14,U()?'Kartons besorgen und ausmisten':'Aussortieren, was bleiben soll'],
-      [7,U()?'Kartons beschriften und Schlüsselübergabe klären':'Zugang und Schlüsselübergabe klären'],
+      [14,'Aussortieren, was bleiben soll'],
+      [7,'Zugang und Schlüsselübergabe klären'],
       [1,'Zugänge freihalten und wichtige Dinge beiseitelegen'],
-      [0,U()?(E()?'Umzug und Entrümpelung':'Umzugstag'):'Tag der Entrümpelung']
+      [0,'Tag der Entrümpelung']
     ];
     const list=tasks.map(([days,text])=>{
       let label='';
@@ -773,16 +589,14 @@
       return `<li><label><input type="checkbox" data-todo="${days}"${planDone.has(days)?' checked':''}><span><time${datetime}>${label}</time>${text}</span></label></li>`;
     }).join('');
     const summary=[
-      serviceName(),
-      U()?`${ad('a')} → ${ad('b')}`:ad('a'),
-      U()?`${nm('zi')} Zimmer`:'',
-      E()?`${nm('ob')}, ${nm('fl').toLowerCase()}`:'',
-      U()?`${floorText('von','vl')} → ${floorText('nach','nl')}`:flat()?floorText('von','vl'):'',
-      U()?S.mo==='n'?'Ohne Ab- und Aufbau':nm('mo'):'',
+      'Entrümpelung',
+      ad('a'),
+      `${nm('ob')}, ${nm('fl').toLowerCase()}`,
+      flat()?floorText('von','vl'):'',
       [...ex(),...ph()].map(k=>(S.it[k]>1?S.it[k]+' × ':'')+(has(X,k)?X[k][0]:esc(k))).join(', '),
       dateText(S.dat)
     ].filter(Boolean);
-    return `<details class="plan"><summary>Mein Umzugsplan</summary><div class="plan-body">
+    return `<details class="plan"><summary>Mein Räumungsplan</summary><div class="plan-body">
       <p>${summary.join('<br>')}</p>
       <h2>Ihre nächsten Schritte</h2>
       ${!fixed?'<p>Die Termine richten sich nach Ihrem späteren Wunschtag.</p>':''}
@@ -800,7 +614,7 @@
       ${stepTitle()}
       <p class="big-price">${priceMarkup()}</p>
       <p class="tax">inklusive MwSt., unverbindlich</p>
-      <p class="price-context">${long()?'Bei mehr als 200 km klären wir den Preis persönlich.':far()?'Ihr Ort liegt weiter weg von Stuttgart. Den Preis klären wir persönlich.':'Der untere Preis gilt bei wenig Möbeln und kurzen Wegen.'} Festpreis nach Fotos oder Besichtigung.</p>
+      <p class="price-context">${far()?'Ihr Ort liegt weiter weg von Stuttgart. Den Preis klären wir persönlich.':'Der untere Preis gilt bei wenig Inhalt und kurzen Wegen.'} Festpreis nach Fotos oder Besichtigung.</p>
     </div>
     <section class="result-block">
       <div class="block-heading"><h2 class="included-heading">Drin im Preis</h2></div>
@@ -810,7 +624,6 @@
     <section class="result-block">
       <div class="block-heading"><h2>Kommt dazu</h2><button class="text-button" type="button" data-edit="it">Extras ändern</button></div>
       ${extrasBreakdown()}
-      ${U()?'<button type="button" class="text-button" data-edit="mo">Ab- und Aufbau ändern</button>':''}
     </section>
     <section class="result-block">
       <h2>Ihre Angaben</h2>
@@ -818,7 +631,7 @@
     </section>
     <button type="button" class="main-button result-action" id="request">Fotos schicken, Festpreis bekommen${arrow()}</button>
     ${plan()}
-    <p class="draft-note">Entwurf mit Beispielpreisen · Entfernung geschätzt</p>
+    <p class="draft-note">Entwurf mit Beispielpreisen</p>
     <button type="button" class="text-button start-over" id="restart">Neu beginnen</button>`;
   }
 
@@ -840,7 +653,7 @@
           <input type="file" id="photos" class="photo-input" accept="image/*" multiple aria-describedby="photo-count">
           <label class="photo-button" for="photos">${icon('camera')}<span>Fotos auswählen<small id="photo-count" role="status">Optional, mehrere möglich</small></span></label>
         </div>
-        <label class="quote-check"><input type="checkbox" id="contact-quote" name="kostenvoranschlag"${contact.quote?' checked':''}><span>Ich brauche einen schriftlichen Kostenvoranschlag<small>Zum Beispiel für Jobcenter, Sozialamt oder Arbeitgeber</small></span></label>
+        <label class="quote-check"><input type="checkbox" id="contact-quote" name="kostenvoranschlag"${contact.quote?' checked':''}><span>Ich brauche einen schriftlichen Kostenvoranschlag<small>Zum Beispiel für Erben, Betreuung oder Sozialamt</small></span></label>
         <label class="field">Möchten Sie uns noch etwas sagen? <em>(optional)</em>
           <textarea id="contact-notes" maxlength="1500" placeholder="z. B. enge Treppe, Schlüssel beim Nachbarn">${esc(contact.notes)}</textarea>
         </label>
@@ -851,14 +664,14 @@
 
   async function sharePlan() {
     const plan=view.querySelector('.plan-body');
-    const text=['Mein Umzugsplan',plan.querySelector('p').innerText,'',
+    const text=['Mein Räumungsplan',plan.querySelector('p').innerText,'',
       `Richtpreis: ${currentPrice()}, inklusive MwSt., unverbindlich`,'',
       ...Array.from(plan.querySelectorAll('.todo label'),l => `${l.querySelector('input').checked?'✓':'○'} ${l.querySelector('time').textContent}: ${l.querySelector('time').nextSibling.textContent}`)
     ].join('\n');
     const status=$('plan-status');
     try {
       if (navigator.share) {
-        await navigator.share({title:'Mein Umzugsplan',text});
+        await navigator.share({title:'Mein Räumungsplan',text});
         return;
       }
       await navigator.clipboard.writeText(text);
@@ -895,7 +708,7 @@
     const oldHeight=$('scene').getBoundingClientRect().height;
     document.body.classList.toggle('working',!isHome);
     document.body.classList.toggle('result',at==='pr');
-    document.body.classList.toggle('floors',at==='st'||at==='st2');
+    document.body.classList.toggle('floors',at==='st');
     document.body.classList.toggle('requesting',at==='req'||at==='done');
     updateIntro();
     fitScene();
@@ -912,16 +725,14 @@
       else if (at==='done') html=confirmationPage();
       else {
         html=stepTitle();
-        if (at==='a'||at==='b') html+=placeTemplate(at);
-        else if (at==='st'||at==='st2') html+=floorPage();
-        else if (at==='mo') html+=`<p class="step-note">Zum Beispiel Betten, Schränke, Tische und Regale. Sofa, Stühle und Geräte tragen wir ohne Aufpreis.</p>${choices('mo')}`;
-        else if (at==='mz') html+=furniturePage();
+        if (at==='a') html+=placeTemplate(at);
+        else if (at==='st') html+=floorPage();
         else if (at==='it') html+=extrasPage();
         else if (at==='dat') html+=calendarPage();
         else html+=choices(at);
       }
       view.innerHTML=html;
-      if (at==='a'||at==='b') bindPlace(at);
+      if (at==='a') bindPlace(at);
       if (animate && !reduce.matches) {
         void view.offsetWidth;
         view.classList.add('enter');
@@ -957,11 +768,11 @@
   }
 
   function restoreState(saved) {
-    S={...saved,it:Object.assign(Object.create(null),saved.it),mz:Object.assign(Object.create(null),saved.mz)};
+    S={...saved,it:Object.assign(Object.create(null),saved.it)};
   }
 
   // Answers survive a reload in this tab. Name, phone, notes and the quote wish are never stored.
-  const STORE='daheim-1';
+  const STORE='daheim-2';
   function save() {
     try {
       if (trail.length) trail[index]=snapshot();
@@ -1022,13 +833,10 @@
 
   function validStep(k) {
     if (k==='art') return !!S.art;
-    if (k==='a'||k==='b') return !!S[k];
-    if (k==='zi') return !!S.zi;
+    if (k==='a') return !!S.a;
     if (k==='ob') return !!S.ob;
     if (k==='fl') return S.fl!=='';
-    if (k==='mo') return !!S.mo;
     if (k==='dat') return !!S.dat;
-    if (k==='mz') return !!mc();
     return true;
   }
 
@@ -1039,10 +847,6 @@
     if (editTarget) {
       if (editTarget==='req') {
         navigate('req','',{direct:directRequest});
-        return;
-      }
-      if (at==='mo' && mc()) {
-        navigate('mz','pr');
         return;
       }
       const missing=w.slice(0,-1).find(k=>!validStep(k)||!completed.has(k));
@@ -1073,10 +877,6 @@
     directRequest=frame.directRequest;
     monthOffset=frame.monthOffset;
     if (at==='pr' && !ready()) {
-      restoreState(frame.state);
-      completed=new Set(frame.completed);
-    }
-    if (at==='mz' && !mc()) {
       restoreState(frame.state);
       completed=new Set(frame.completed);
     }
@@ -1129,19 +929,11 @@
     target?.focus({preventScroll:true});
   }
 
-  function updatePiece(name,kind,delta=1,toggle=false) {
-    const obj=kind==='mz'?S.mz:S.it;
-    if (kind==='mz' && !has(PM,name)) return;
-    if (kind==='it' && !av().includes(name)) return;
-    if (toggle && kind==='it' && one(name)) {
-      if (obj[name]) delete obj[name];
-      else obj[name]=1;
-    } else {
-      const n=Math.max(0,Math.min(20,(obj[name]||0)+delta));
-      if (n) obj[name]=n;
-      else delete obj[name];
-    }
-    refreshKeepingFocus(el=>el.dataset.piece===name && el.dataset.kind===kind);
+  function updatePiece(name) {
+    if (!has(X,name)) return;
+    if (S.it[name]) delete S.it[name];
+    else S.it[name]=1;
+    refreshKeepingFocus(el=>el.dataset.piece===name);
   }
 
   $('services').addEventListener('click',e=>{
@@ -1150,6 +942,8 @@
     if (!b || b.disabled) return;
     if (b.dataset.service) {
       S.art=b.dataset.service;
+      if (S.art!=='w') S.ob=S.art;
+      else if (S.ob[0]!=='w') S.ob='';
       loadPlaces().catch(() => {});
       updateIntro();
       updateScene();
@@ -1201,33 +995,27 @@
     }
     if (d.value!==undefined && T[at]) {
       const v=d.value;
-      S[at]=at==='zi'||at==='fl'?Number(v):v;
+      S[at]=at==='fl'?Number(v):v;
       next();
       return;
     }
     if (d.floor!==undefined) {
-      const key=at==='st'?'von':'nach';
-      S[key]=Number(d.floor);
+      S.von=Number(d.floor);
       view.querySelectorAll('[data-floor]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
       updateTower();
       updateTop();
       return;
     }
     if (d.lift!==undefined) {
-      const from=at==='st';
-      S[from?'vl':'nl']=d.lift;
-      S[from?'va':'na']=d.lift==='yes';
+      S.vl=d.lift;
+      S.va=d.lift==='yes';
       view.querySelectorAll('[data-lift]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
       updateTower();
       updateTop();
       return;
     }
     if (d.piece!==undefined) {
-      updatePiece(d.piece,d.kind,1,true);
-      return;
-    }
-    if (d.adjust!==undefined) {
-      updatePiece(d.name,d.kind,Number(d.adjust));
+      updatePiece(d.piece);
       return;
     }
     if (d.remove!==undefined) {
