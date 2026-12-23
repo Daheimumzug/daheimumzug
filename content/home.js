@@ -25,6 +25,7 @@
     .catch(e => { placesRequest=null; throw e; });
   const HOME = {y:48.768,x:9.186}; // Stuttgart
   const REGION_KM = 100; // farther jobs get a personal price
+  const PIECE_KM = 30; // the same limit for a pick-up of single pieces
   const road = (p,q) => {
     const r = Math.PI / 180;
     const d = Math.sin((q.y-p.y)*r/2)**2 +
@@ -67,8 +68,13 @@
 
   const P = {
     ob:{k:[320,450],z:[290,420],w4:[690,890],w6:[890,1190],w8:[1120,1490],w9:[1390,1790],h:[1690,2190],h2:[2290,2990]},
-    fl:[.85,1,1.25]
+    fl:[.85,1,1.25],
+    // Single pieces: the first one, then each further one. Stairs are within the range.
+    m1:[129,179],m2:[40,70]
   };
+
+  const M = {Sofa:'sofa',Sessel:'armchair',Tisch:'table',Schrank:'cupboard','Kommode oder Regal':'shelf','Bett mit Matratze':'bed',Matratze:'mattress',Waschmaschine:'washer',Kühlschrank:'fridge'};
+  const ROOM_FROM = 6; // from here on a whole room can be cheaper
 
   const X = {
     Halteverbot:['Halteverbotszone',95],
@@ -100,16 +106,18 @@
     Küche:'Einbau&shy;küche',
     Teppichboden:'Teppich&shy;boden',
     Dübellöcher:'Dübel&shy;löcher',
-    Streichen:'Weiß streichen'
+    Streichen:'Weiß streichen',
+    Waschmaschine:'Wasch&shy;maschine',
+    Kühlschrank:'Kühl&shy;schrank'
   };
 
   const F = ['Erdgeschoss','1. Stock','2. Stock','3. Stock','4. Stock','5. Stock'];
   const lifts = [['yes','Ja, auch für Möbel','lift'],['people','Nur für Personen','person'],['no','Nein','cellar']];
   const initialState = () => ({
-    // art: k cellar, z room, w flat, h house, f company or other. ob adds the size or kind.
+    // art: m single pieces, k cellar, z room, w flat, h house, f company or other. ob adds the size or kind.
     art:'',a:null,sa:'',ha:'',ob:'',fl:'',
     von:0,va:false,vl:'no',
-    it:Object.create(null),dat:''
+    it:Object.create(null),mo:Object.create(null),dat:''
   });
   let S = initialState();
   const contact = {name:'',reach:'',mode:'Fotos',notes:'',quote:false};
@@ -132,16 +140,26 @@
   const ex = () => av().filter(k => S.it[k] && X[k][1]);
   const ph = () => Object.keys(S.it).filter(k => !has(X,k) || !X[k][1]);
   const one = k => has(X,k);
-  const far = () => !!S.a && !near(S.a);
-  const ready = () => !!(S.art && S.a && S.ob && S.fl !== '');
+  const single = () => S.art==='m';
+  const known = () => Object.keys(M).filter(k => S.mo[k]);
+  const others = () => Object.keys(S.mo).filter(k => !has(M,k));
+  const sum = keys => keys.reduce((n,k) => n+S.mo[k],0);
+  const pieceList = () => [...known(),...others()].map(k => (S.mo[k]>1?S.mo[k]+' × ':'')+esc(k)).join(', ');
+  const far = () => !!S.a && (single() ? road(S.a,HOME)>PIECE_KM : !near(S.a));
+  const ready = () => single() ? !!(S.a && pieceList()) : !!(S.art && S.a && S.ob && S.fl !== '');
   // A cellar, a whole house or a company has no floor of its own to ask or charge for.
   const flat = () => !['k','h','f'].includes(S.art);
   const sized = art => ['w','h','f'].includes(art);
   // No example price: too far away, or too different from job to job.
-  const open = () => far() ? 'auf Anfrage' : S.ob && !P.ob[S.ob] ? 'nach Fotos' : '';
+  const open = () => far() ? 'auf Anfrage' : (single() ? !known().length : S.ob && !P.ob[S.ob]) ? 'nach Fotos' : '';
   const euro = n => n.toLocaleString('de-DE') + '\u00a0€';
+  const span = (a,b) => a.toLocaleString('de-DE')+' – '+euro(b);
 
   function price(base=false) {
+    if (single()) {
+      const more=sum(known())-1;
+      return span(P.m1[0]+more*P.m2[0],P.m1[1]+more*P.m2[1]);
+    }
     let a=0,b=0;
     const ad = (x,y) => { a+=x;b+=y; };
     const q = P.fl[S.fl];
@@ -157,17 +175,18 @@
 
   const currentPrice = base => open() || price(base);
   const priceLabel = () => open() ? 'Preis' : 'Preis bisher';
-  const way = () => ['art','a','ob','fl','st','it','dat','pr']
+  const way = () => single() ? ['art','mo','a','st','dat','pr'] : ['art','a','ob','fl','st','it','dat','pr']
     .filter(k => k === 'ob' ? !S.art || sized(S.art) : k !== 'st' || flat());
 
   const question = () => ({
     art:'Was soll weg?',
-    a:'Wo sollen wir räumen?',
+    mo:'Welche Möbel sollen weg?',
+    a:single() ? 'Wo holen wir es ab?' : 'Wo sollen wir räumen?',
     ob:{h:'Wie groß ist das Haus?',f:'Was sollen wir räumen?'}[S.art] || 'Wie groß ist die Wohnung?',
     fl:'Wie voll ist es?',
     st:'In welchem Stock ist es?',
     it:'Noch etwas Besonderes?',
-    dat:'Wann soll es losgehen?',
+    dat:single() ? 'Wann sollen wir kommen?' : 'Wann soll es losgehen?',
     pr:open() ? 'Ihr Preis' : 'Ihr Richtpreis',
     req:'Wie erreichen wir Sie?',
     done:'Noch nicht verschickt'
@@ -210,7 +229,9 @@
     yes:'Aufzug auch für Möbel',people:'Aufzug nur für Personen',no:'ohne Aufzug'
   }[S[l]]) : '');
   function updateIntro() {
-    $('intro-copy').innerHTML = S.art
+    $('intro-copy').innerHTML = single()
+      ? '<strong class="included-word">Inklusive:</strong> Raustragen, Abtransport, Entsorgen.<br><strong>Nicht enthalten:</strong> Sondermüll.'
+      : S.art
       ? '<strong class="included-word">Inklusive:</strong> Räumen, Entsorgen, besenrein.<br><strong>Nicht enthalten:</strong> Sondermüll, Endreinigung.'
       : 'Entrümpelung in Stuttgart und Umgebung. Preisspanne sofort sehen, ganz ohne Kontaktdaten.';
     $('start').disabled = !S.art;
@@ -239,8 +260,10 @@
     $('dusk').style.opacity = finished ? '1' : '0';
     $('sun').style.fill = finished ? '#F6A94E' : '#FBE8AF';
     $('sun').style.transform = finished ? 'translateY(24px)' : 'none';
-    $('old-decor').style.opacity = finished ? '0' : '1';
-    $('tidy-shine').style.opacity = finished ? '1' : '0';
+    // Only the chosen pieces leave, the rest of the flat stays as it is.
+    const cleared = finished && !single();
+    $('old-decor').style.opacity = cleared ? '0' : '1';
+    $('tidy-shine').style.opacity = cleared ? '1' : '0';
     if (finished) pose('sofa-travel',binX+32,binY+3,.8);
     else pose('sofa-travel',113,202,.91);
     if (selected) {
@@ -251,11 +274,13 @@
       pose('little-box-travel',84,123,.59);
     }
 
-    const count = S.art ? Math.min(7,Math.max(1,
+    const count = single() ? Math.min(7,1+sum(Object.keys(S.mo))) : S.art ? Math.min(7,Math.max(1,
       ({k:3,z:2,w4:4,w6:5,w8:5,w9:6,h:6,h2:7,h3:7,f1:5,f2:5,f3:6}[S.ob] || 4)+(S.fl === '' ? 0 : S.fl-1)
     )) : 0;
     fillCargo('container-cargo',count);
-    $('scene-desc').textContent = finished
+    $('scene-desc').textContent = finished && !cleared
+      ? 'Das gelbe Sofa und die Kisten liegen im Container. Die übrigen Sachen bleiben in der Wohnung.'
+      : finished
       ? 'Die Wohnung ist leer und sauber. Das gelbe Sofa und die Kisten liegen im Container.'
       : selected ? 'Das gelbe Sofa steht noch in der Wohnung. Die ersten Kisten liegen schon im Container.'
       : 'Ein gelbes Sofa und Kisten stehen in der Wohnung. Davor warten Container und Transporter.';
@@ -376,7 +401,7 @@
         <label class="field">Nr.<input id="number" autocomplete="off" maxlength="8" value="${esc(S['h'+k])}"></label>
       </div>
       <button class="main-button next" id="go" type="submit"${S[k]?'':' disabled'}>${editTarget?'Übernehmen':'Weiter'}${arrow()}</button>
-      <p class="hint">Wir räumen in Stuttgart und im Umkreis von etwa 100 km.</p>
+      <p class="hint">${single()?`Richtpreis bis etwa ${PIECE_KM} km um Stuttgart. Weiter weg nennen wir Ihnen den Preis persönlich.`:'Wir räumen in Stuttgart und im Umkreis von etwa 100 km.'}</p>
     </form>`;
   }
 
@@ -481,6 +506,34 @@
     </div>`;
   }
 
+  function singlePiece(name) {
+    const n=S.mo[name]||0;
+    return `<div class="piece${n?' chosen':''}">
+      <button type="button" class="piece-main" data-mo="${esc(name)}" aria-label="${esc(name)}${n?`, ${n} gewählt, noch eins dazu`:' auswählen'}">
+        ${icon(M[name])}
+        <span class="piece-name">${labels[name]||esc(name)}</span>
+      </button>
+      ${n?`<div class="counter"><button type="button" data-mo="${esc(name)}" data-by="-1" aria-label="${esc(name)}, eins weniger">−</button><span>${n}</span><button type="button" data-mo="${esc(name)}" data-by="1" aria-label="${esc(name)}, eins mehr"${n>=20?' disabled':''}>+</button></div>`:''}
+    </div>`;
+  }
+
+  function piecesPage() {
+    const total=sum(Object.keys(S.mo));
+    return `<div class="included-box"><strong>Wir holen alles direkt aus der Wohnung</strong><p>Raustragen, zerlegen wenn nötig, Abtransport und Entsorgung sind im Preis drin.</p></div>
+      <div class="pieces singles">${Object.keys(M).map(singlePiece).join('')}</div>
+      <form class="other-form" id="other-form">
+        <label class="field">Etwas anderes?
+          <input id="other-item" maxlength="40" autocomplete="off" placeholder="z. B. Klavier" value="${esc(otherText)}">
+        </label>
+        <button type="submit" class="secondary-button">Dazu</button>
+      </form>
+      <div class="other-list">${others().map(n=>`<button type="button" data-remove="${esc(n)}"><span>${S.mo[n]} × ${esc(n)}, nach Fotos</span><u>Entfernen</u></button>`).join('')}</div>
+      <p class="hint">Elektrogeräte bringen wir in Ihrem Auftrag zur Sammelstelle. Bitte vorher abklemmen.</p>
+      ${sum(known())>=ROOM_FROM?`<div class="room-tip"><p><strong>So viele Stücke?</strong> Ein ganzes Zimmer kann dann günstiger sein.</p><button type="button" class="secondary-button" id="as-room">Preis für ein Zimmer</button></div>`:''}
+      ${total?localTotal():''}
+      ${nextButton(editTarget?'Übernehmen':'Weiter',!total)}`;
+  }
+
   function extrasPage() {
     const empty=!ex().length && !ph().length;
     return `${includedCopy()}
@@ -543,7 +596,7 @@
   }
 
   function includedList() {
-    const items=['Ausräumen, Abtransport und Entsorgung',S.art==='f'?'Möbel, Regale und Inventar':'Möbel, lose Teppiche, Kleidung und Hausrat','Besenreine Übergabe'];
+    const items=single() ? ['Raustragen aus der Wohnung, auch über Treppen','Zerlegen, wenn nötig','Abtransport und Entsorgung'] : ['Ausräumen, Abtransport und Entsorgung',S.art==='f'?'Möbel, Regale und Inventar':'Möbel, lose Teppiche, Kleidung und Hausrat','Besenreine Übergabe'];
     return `<ul class="included-list">${items.map(s=>`<li>${tick()}<span>${s}</span></li>`).join('')}</ul>`;
   }
 
@@ -564,7 +617,19 @@
       ${omissions.length?`<p class="outside-price">${omissions.join('. ')}.</p>`:''}`;
   }
 
+  function singleAmounts() {
+    const more=sum(known())-1;
+    return amountRow('Erstes Stück',span(...P.m1))+(more>0?amountRow(more===1?'1 weiteres Stück':more+' weitere Stücke','+ '+span(more*P.m2[0],more*P.m2[1])):'');
+  }
+
   function answerRows() {
+    if (single()) return [
+      editRow('art','Was soll weg?','Einzelne Möbel'),
+      editRow('mo','Möbel',pieceList()),
+      editRow('a','Adresse',ad('a')),
+      editRow('st','Stockwerk',floorText('von','vl')),
+      editRow('dat','Wunschtermin',dateText(S.dat))
+    ].join('');
     const rows=[
       editRow('art','Was soll weg?',{w:'Wohnung',h:'Haus',f:'Firma oder anderes'}[S.art]||nm('ob')),
       editRow('a','Adresse',ad('a'))
@@ -578,9 +643,14 @@
     return rows.join('');
   }
 
+  const planTitle = () => single() ? 'Mein Abholplan' : 'Mein Räumungsplan';
   function plan() {
     const fixed=S.dat && S.dat!=='x';
-    const tasks=[
+    const tasks=single() ? [
+      [7,'Fotos schicken und Festpreis klären'],
+      [1,'Möbel leer räumen und Weg freihalten'],
+      [0,'Tag der Abholung']
+    ] : [
       [28,'Fotos schicken und Festpreis klären'],
       [14,'Aussortieren, was bleiben soll'],
       [7,'Zugang und Schlüsselübergabe klären'],
@@ -601,15 +671,21 @@
       }
       return `<li><label><input type="checkbox" data-todo="${days}"${planDone.has(days)?' checked':''}><span><time${datetime}>${label}</time>${text}</span></label></li>`;
     }).join('');
-    const summary=[
+    const summary=(single() ? [
+      'Abholung einzelner Möbel',
+      pieceList(),
+      ad('a'),
+      floorText('von','vl'),
+      dateText(S.dat)
+    ] : [
       'Entrümpelung',
       ad('a'),
       `${nm('ob')}, ${nm('fl').toLowerCase()}`,
       flat()?floorText('von','vl'):'',
       [...ex(),...ph()].map(k=>(S.it[k]>1?S.it[k]+' × ':'')+(has(X,k)?X[k][0]:esc(k))).join(', '),
       dateText(S.dat)
-    ].filter(Boolean);
-    return `<details class="plan"><summary>Mein Räumungsplan</summary><div class="plan-body">
+    ]).filter(Boolean);
+    return `<details class="plan"><summary>${planTitle()}</summary><div class="plan-body">
       <p>${summary.join('<br>')}</p>
       <h2>Ihre nächsten Schritte</h2>
       ${!fixed?'<p>Die Termine richten sich nach Ihrem späteren Wunschtag.</p>':''}
@@ -627,17 +703,21 @@
       ${stepTitle()}
       <p class="big-price">${priceMarkup()}</p>
       ${open()?'':'<p class="tax">inklusive MwSt., unverbindlich</p>'}
-      <p class="price-context">${far()?'Ihr Ort liegt weiter weg von Stuttgart. Den Preis klären wir persönlich.':open()?'Das ist jedes Mal anders. Deshalb schauen wir es uns erst an.':'Der untere Preis gilt bei wenig Inhalt und kurzen Wegen.'} Festpreis nach Fotos oder Besichtigung.</p>
+      <p class="price-context">${far()?'Ihr Ort liegt weiter weg von Stuttgart. Den Preis klären wir persönlich.':open()?'Das ist jedes Mal anders. Deshalb schauen wir es uns erst an.':single()?'Der obere Preis gilt bei schweren Stücken und vielen Treppen.':'Der untere Preis gilt bei wenig Inhalt und kurzen Wegen.'} Festpreis nach Fotos oder Besichtigung.</p>
     </div>
     <section class="result-block">
       <div class="block-heading"><h2 class="included-heading">Drin im Preis</h2></div>
       ${includedList()}
-      <div class="base-amount">${amountRow('Grundpreis',currentPrice(true))}</div>
+      <div class="base-amount">${single() && !open() ? singleAmounts() : amountRow(single()?'Preis':'Grundpreis',currentPrice(true))}</div>
+      ${single()?'<p class="outside-price">Sondermüll ist nicht enthalten.</p>':''}
     </section>
-    <section class="result-block">
+    ${single() ? (others().length && known().length && !far() ? `<section class="result-block">
+      <div class="block-heading"><h2>Noch nicht im Richtpreis</h2></div>
+      ${others().map(k=>amountRow((S.mo[k]>1?S.mo[k]+' × ':'')+esc(k),'nach Fotos')).join('')}
+    </section>` : '') : `<section class="result-block">
       <div class="block-heading"><h2>Kommt dazu</h2><button class="text-button" type="button" data-edit="it">Extras ändern</button></div>
       ${extrasBreakdown()}
-    </section>
+    </section>`}
     <section class="result-block">
       <h2>Ihre Angaben</h2>
       <div class="edit-list">${answerRows()}</div>
@@ -677,14 +757,14 @@
 
   async function sharePlan() {
     const plan=view.querySelector('.plan-body');
-    const text=['Mein Räumungsplan',plan.querySelector('p').innerText,'',
+    const text=[planTitle(),plan.querySelector('p').innerText,'',
       open()?`Preis: ${open()}`:`Richtpreis: ${currentPrice()}, inklusive MwSt., unverbindlich`,'',
       ...Array.from(plan.querySelectorAll('.todo label'),l => `${l.querySelector('input').checked?'✓':'○'} ${l.querySelector('time').textContent}: ${l.querySelector('time').nextSibling.textContent}`)
     ].join('\n');
     const status=$('plan-status');
     try {
       if (navigator.share) {
-        await navigator.share({title:'Mein Räumungsplan',text});
+        await navigator.share({title:planTitle(),text});
         return;
       }
       await navigator.clipboard.writeText(text);
@@ -728,7 +808,7 @@
     updateScene();
     updateTower();
     updateTop();
-    view.className=at==='it'?'wide':'';
+    view.className=at==='it'||at==='mo'?'wide':'';
     if (isHome) {
       view.innerHTML='';
     } else {
@@ -739,6 +819,7 @@
       else {
         html=stepTitle();
         if (at==='a') html+=placeTemplate(at);
+        else if (at==='mo') html+=piecesPage();
         else if (at==='st') html+=floorPage();
         else if (at==='it') html+=extrasPage();
         else if (at==='dat') html+=calendarPage();
@@ -781,7 +862,7 @@
   }
 
   function restoreState(saved) {
-    S={...saved,it:Object.assign(Object.create(null),saved.it)};
+    S={...saved,it:Object.assign(Object.create(null),saved.it),mo:Object.assign(Object.create(null),saved.mo)};
   }
 
   // Answers survive a reload in this tab. Name, phone, notes and the quote wish are never stored.
@@ -846,6 +927,7 @@
 
   function validStep(k) {
     if (k==='art') return !!S.art;
+    if (k==='mo') return !!pieceList();
     if (k==='a') return !!S.a;
     if (k==='ob') return !!S.ob;
     if (k==='fl') return S.fl!=='';
@@ -949,6 +1031,23 @@
     refreshKeepingFocus(el=>el.dataset.piece===name);
   }
 
+  function updateSingle(name,by) {
+    const n=Math.min(20,Math.max(0,(S.mo[name]||0)+by));
+    if (n) S.mo[name]=n;
+    else delete S.mo[name];
+    return n;
+  }
+
+  // The step stays in the history with its pieces, so "Zurück" shows them again.
+  function switchToRoom() {
+    const here=snapshot();
+    S.art='z';
+    S.ob='z';
+    navigate(way().slice(0,-1).find(k=>!validStep(k)||!completed.has(k))||'pr',editTarget);
+    trail[index-1]=here;
+    save();
+  }
+
   $('services').addEventListener('click',e=>{
     if (at!=='art') return;
     const b=e.target.closest('button');
@@ -1031,8 +1130,17 @@
       updatePiece(d.piece);
       return;
     }
+    if (d.mo!==undefined) {
+      const left=updateSingle(d.mo,Number(d.by||1));
+      refreshKeepingFocus(el=>el.dataset.mo===d.mo && el.dataset.by===(left?d.by:undefined));
+      return;
+    }
+    if (b.id==='as-room') {
+      switchToRoom();
+      return;
+    }
     if (d.remove!==undefined) {
-      delete S.it[d.remove];
+      delete (at==='mo'?S.mo:S.it)[d.remove];
       refreshKeepingFocus('#other-item');
       return;
     }
@@ -1100,6 +1208,12 @@
       const n=$('other-item').value.trim();
       if (!n) {
         $('other-item').focus();
+        return;
+      }
+      if (at==='mo') {
+        updateSingle([...Object.keys(M),...others()].find(x=>x.toLowerCase()===n.toLowerCase())||n,1);
+        otherText='';
+        refreshKeepingFocus('#other-item');
         return;
       }
       const key=[...av(),...Object.keys(S.it)].find(x=>x.toLowerCase()===n.toLowerCase())||n;
