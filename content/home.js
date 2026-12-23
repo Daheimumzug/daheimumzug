@@ -5,8 +5,11 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   }[c]));
-  const no = t => t.toLowerCase().replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ä/g,'ae').replace(/ß/g,'ss');
-  const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+  // "St. Georgen", "Frankfurt a.M." and "Stuttgart-Vaihingen" match the written-out names.
+  const even = t => t.toLowerCase().replace(/\bst\.\s*/g,'sankt ').replace(/\ba\.?\s?m\.?(?=\s|$)/g,'am main')
+    .replace(/[-/,.()]+/g,' ').replace(/\s+/g,' ').trim();
+  const no = t => even(t).replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ä/g,'ae').replace(/ß/g,'ss');
+  const plain = t => even(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
   // All German places (public/orte.txt, source: GeoNames), loaded with the first tap.
   // Line: name|lat|lng|PLZ,PLZ…|district (only when the name exists more than once)
   let O = [];
@@ -30,14 +33,25 @@
   };
   const near = p => road(p,HOME) <= REGION_KM;
   const placeName = p => (p.z ? p.z+' ' : '')+p.n;
-  function searchPlaces(text) {
-    const m = text.trim().match(/^(\d*)\s*(.*)$/);
-    const zip=m[1], a=no(m[2]), b=plain(m[2]);
+  // True when the start of the name differs from the typed text by one slip.
+  const slip = (name,typed) => {
+    let i=0;
+    while (i<typed.length && name[i]===typed[i]) i++;
+    if (i<2) return false;
+    return name.startsWith(typed.slice(i+1),i+1) || name.startsWith(typed.slice(i),i+1) || name.startsWith(typed.slice(i+1),i) ||
+      (typed[i]===name[i+1] && typed[i+1]===name[i] && name.startsWith(typed.slice(i+2),i+2));
+  };
+  function searchPlaces(text,loose=false) {
+    // The PLZ may stand before or after the name, also as "D-70173".
+    const m = text.match(/(?:\bd\s?-\s?)?(\d{1,5})(?!\d)/i);
+    const rest = m ? text.replace(m[0],' ') : text;
+    const zip=m?m[1]:'', a=no(rest), b=plain(rest);
     if (!zip && !a) return [];
     const hits=[];
     for (const o of O) {
       const at = !a ? 0 : o.a===a||o.b===b ? 0 : o.a.startsWith(a)||o.b.startsWith(b) ? 1 :
-        a.length>2 && (o.a.includes(' '+a)||o.a.includes('-'+a)||o.b.includes(' '+b)||o.b.includes('-'+b)) ? 2 : 3;
+        a.length>2 && (o.a.includes(' '+a)||o.a.includes('-'+a)||o.b.includes(' '+b)||o.b.includes('-'+b)) ? 2 :
+        loose && slip(o.a,a) ? 2 : 3;
       if (at===3) continue;
       const codes = zip ? o.z.filter(z => z.startsWith(zip)) : o.z;
       if (!codes.length) continue;
@@ -45,6 +59,7 @@
       if (zip) for (const z of codes.slice(0,6)) hits.push({...base,z});
       else hits.push({...base,z:codes.length===1?codes[0]:''});
     }
+    if (!hits.length && !loose && a.length>4) return searchPlaces(text,true);
     // Nearby and larger places first, so "Esslingen" means the one on the Neckar.
     return hits.sort((p,q) => (zip ? p.z.localeCompare(q.z) : 0) || p.score-q.score || p.far-q.far)
       .slice(0,5).map(({n,z,y,x,d}) => ({n,z,y,x,d}));
@@ -150,6 +165,8 @@
   const outside = () => !!S.a && (E() || S.b) && !(near(S.a) || (!E() && near(S.b)));
   const far = () => long() || outside();
   const ready = () => !!(S.art && S.a && (!U() || (S.b && S.zi)) && (!E() || (S.ob && S.fl !== '')));
+  // A cellar or a whole house has no floor of its own to ask or charge for.
+  const flat = () => !['k','h'].includes(S.ob);
   const euro = n => n.toLocaleString('de-DE') + '\u00a0€';
 
   function price(base=false) {
@@ -163,7 +180,7 @@
     }
     if (E()) {
       const q = P.fl[S.fl]*(U() ? .9 : 1);
-      const t = (S.va ? 0 : S.von)*30*({k:1,z:1,w4:1.4,w6:1.8,w8:2.1,w9:2.4,h:2.5}[S.ob]);
+      const t = (S.va || !flat() ? 0 : S.von)*30*({k:1,z:1,w4:1.4,w6:1.8,w8:2.1,w9:2.4,h:2.5}[S.ob]);
       ad(P.ob[S.ob][0]*q+t,P.ob[S.ob][1]*q+t*1.2);
     }
     if (!base) ad(mp(),mp());
@@ -182,7 +199,7 @@
       : S.art === 'b'
       ? ['art','a','b','zi','ob','fl','st','st2','mo','mz','it','dat','pr']
       : ['art','a','b','zi','st','st2','mo','mz','it','dat','pr'];
-    return s.filter(k => k !== 'mz' || (S.mo && S.mo !== 'n'));
+    return s.filter(k => k === 'mz' ? S.mo && S.mo !== 'n' : k !== 'st' || U() || flat());
   };
 
   const question = () => ({
@@ -200,7 +217,7 @@
     dat:'Wann soll es losgehen?',
     pr:'Ihr Richtpreis',
     req:'Wie erreichen wir Sie?',
-    done:'Danke für Ihre Anfrage!'
+    done:'Noch nicht verschickt'
   }[at]);
 
   const icon = name => `<svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-${name}"/></svg>`;
@@ -217,6 +234,18 @@
     const d = new Date();
     return new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
   };
+  // Bookable: from tomorrow, one year ahead, no Sundays or public holidays in Baden-Württemberg.
+  const holiday = d => {
+    const y=d.getFullYear(), g=y%19, c=Math.floor(y/100);
+    const h=(c-Math.floor(c/4)-Math.floor((8*c+13)/25)+19*g+15)%30;
+    const i=h-Math.floor(h/28)*(1-Math.floor(29/(h+1))*Math.floor((21-g)/11));
+    const l=i-(y+Math.floor(y/4)+i+2-c+Math.floor(c/4))%7;
+    const easter=new Date(y,2,28+l,12);
+    const after=Math.round((new Date(y,d.getMonth(),d.getDate(),12)-easter)/864e5);
+    return [-2,1,39,50,60].includes(after) || ['1-1','1-6','5-1','10-3','11-1','12-25','12-26'].includes(`${d.getMonth()+1}-${d.getDate()}`);
+  };
+  const LAST_MONTH = 12;
+  const bookable = d => d>today() && d.getDay()!==0 && !holiday(d);
   const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const dateText = value => !value || value === 'x' ? 'Ich bin flexibel' :
     new Date(value+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
@@ -627,7 +656,7 @@
     for (let day=1;day<=last;day++) {
       const d=new Date(year,month,day,12);
       const val=iso(d);
-      const unavailable=d<now || d.getDay()===0;
+      const unavailable=!bookable(d);
       const dateLabel=d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
       dates+=`<button type="button" class="day${val===iso(now)?' today':''}" data-date="${val}" aria-label="${esc(dateLabel)}" ${pressed(S.dat===val)}${unavailable?' disabled':''}>${day}</button>`;
     }
@@ -635,7 +664,7 @@
       <div class="month-head">
         <button type="button" data-month="-1" aria-label="Vorheriger Monat"${monthOffset===0?' disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#back-arrow"/></svg></button>
         <strong aria-live="polite">${monthName}</strong>
-        <button type="button" data-month="1" aria-label="Nächster Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button type="button" data-month="1" aria-label="Nächster Monat"${monthOffset>=LAST_MONTH?' disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
       <div class="calendar-grid" role="group" aria-label="${esc(monthName)}">
         ${['Mo','Di','Mi','Do','Fr','Sa','So'].map(day=>`<span class="day-label">${day}</span>`).join('')}
@@ -708,7 +737,7 @@
       rows.push(editRow('ob','Was soll weg?',nm('ob')));
       rows.push(editRow('fl','Wie voll ist es?',nm('fl')));
     }
-    rows.push(editRow('st',U()?'Bisheriges Stockwerk':'Stockwerk',floorText('von','vl')));
+    if (U() || flat()) rows.push(editRow('st',U()?'Bisheriges Stockwerk':'Stockwerk',floorText('von','vl')));
     if (U()) {
       rows.push(editRow('st2','Neues Stockwerk',floorText('nach','nl')));
       rows.push(editRow('mo','Ab- und Aufbau',S.mo==='n'?'Ohne Ab- und Aufbau':nm('mo')));
@@ -748,7 +777,7 @@
       U()?`${ad('a')} → ${ad('b')}`:ad('a'),
       U()?`${nm('zi')} Zimmer`:'',
       E()?`${nm('ob')}, ${nm('fl').toLowerCase()}`:'',
-      U()?`${floorText('von','vl')} → ${floorText('nach','nl')}`:floorText('von','vl'),
+      U()?`${floorText('von','vl')} → ${floorText('nach','nl')}`:flat()?floorText('von','vl'):'',
       U()?S.mo==='n'?'Ohne Ab- und Aufbau':nm('mo'):'',
       [...ex(),...ph()].map(k=>(S.it[k]>1?S.it[k]+' × ':'')+(has(X,k)?X[k][0]:esc(k))).join(', '),
       dateText(S.dat)
@@ -841,7 +870,7 @@
 
   function confirmationPage() {
     return `<div class="confirm">${icon('home')}${stepTitle()}
-      <p>Ihre Angaben sind vollständig. In diesem Entwurf wurde nichts verschickt. Auch ein Termin wurde noch nicht vereinbart.</p>
+      <p>Ihre Angaben sind vollständig. Unsere Seite ist aber noch im Aufbau, deshalb haben wir Ihre Anfrage nicht erhalten. Ein Termin ist nicht vereinbart.</p>
       <button class="main-button" type="button" id="restart">Zur Startseite${arrow()}</button>
     </div>`;
   }
@@ -955,6 +984,7 @@
       completed=new Set(current.completed);
       planDone=new Set(saved.planDone);
       otherText=saved.otherText||'';
+      if (S.dat && S.dat!=='x' && !bookable(new Date(S.dat+'T12:00:00'))) S.dat='';
       at=frame.at;
       editTarget=frame.editTarget;
       directRequest=frame.directRequest;

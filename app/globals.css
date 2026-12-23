@@ -520,3 +520,8 @@ input#photos{margin:0;position:absolute;left:0;top:0;width:1px;height:1px;min-he
   .plan{border:0}
   .todo li{break-inside:avoid}
 }
+
+.missing{min-height:100svh;display:grid;place-content:center;justify-items:center;gap:18px;padding:30px 20px;text-align:center}
+.missing h1{font-size:clamp(1.9rem,5vw,3rem)}
+.missing .main-button{text-decoration:none}
+.missing p{color:var(--muted);max-width:44ch}
