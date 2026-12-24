@@ -66,18 +66,15 @@
       .slice(0,5).map(({n,z,y,x,d}) => ({n,z,y,x,d}));
   }
 
-  const P = {
-    ob:{k:[320,450],z:[290,420],w4:[690,890],w6:[890,1190],w8:[1120,1490],w9:[1390,1790],h:[1690,2190],h2:[2290,2990]},
-    fl:[.85,1,1.25],
-    // Single pieces: the first one, then each further one. Stairs are within the range.
-    m1:[129,179],m2:[40,70]
-  };
+  // Prices are in content/preise.json: ob whole objects, fl fill level,
+  // m1 the first single piece, m2 each further one (stairs are within the range).
+  const P = window.PREISE;
 
   const M = {Sofa:'sofa',Sessel:'armchair',Tisch:'table',Schrank:'cupboard','Kommode oder Regal':'shelf','Bett mit Matratze':'bed',Matratze:'mattress',Waschmaschine:'washer',Kühlschrank:'fridge'};
   const ROOM_FROM = 6; // from here on a whole room can be cheaper
 
   const X = {
-    Halteverbot:['Halteverbotszone',95],
+    Halteverbot:['Halteverbotszone',P.halteverbot],
     Küche:['Einbauküche abbauen und entsorgen',0],
     Klavier:['Klavier tragen',0],
     Tresor:['Tresor tragen',0],
@@ -123,6 +120,9 @@
     it:Object.create(null),mo:Object.create(null),dat:''
   });
   let S = initialState();
+  // Requests are only accepted where the admin area runs; elsewhere the page says so.
+  const LIVE = !!window.ANFRAGE;
+  let photoFiles = [];
   const contact = {name:'',reach:'',mode:'Fotos',notes:'',quote:false};
   let at = 'art';
   let editTarget = '';
@@ -167,13 +167,13 @@
     const ad = (x,y) => { a+=x;b+=y; };
     const q = P.fl[S.fl];
     const t = (S.va || !flat() ? 0 : S.von)*30*({k:1,z:1,w4:1.4,w6:1.8,w8:2.1,w9:2.4,h:2.5,h2:2.5}[S.ob]);
-    ad(P.ob[S.ob][0]*q+t,P.ob[S.ob][1]*q+t*1.2);
+    const tens = n => Math.round(n/10)*10;
+    ad(tens(P.ob[S.ob][0]*q+t),tens(P.ob[S.ob][1]*q+t*1.2));
     if (!base) for (const k of ex()) {
       const x = X[k][1]*S.it[k];
       ad(x,x);
     }
-    const e = n => (Math.round(n/10)*10).toLocaleString('de-DE');
-    return e(a)+' – '+e(b)+'\u00a0€';
+    return span(a,b);
   }
 
   const currentPrice = base => open() || price(base);
@@ -192,7 +192,7 @@
     dat:single() ? 'Wann sollen wir kommen?' : 'Wann soll es losgehen?',
     pr:open() ? 'Ihr Preis' : 'Ihr Richtpreis',
     req:'Wie erreichen wir Sie?',
-    done:'Noch nicht verschickt'
+    done:LIVE ? 'Ihre Anfrage ist da' : 'Noch nicht verschickt'
   }[at]);
 
   const icon = name => `<svg class="drawing" viewBox="0 0 80 64" aria-hidden="true"><use href="#pic-${name}"/></svg>`;
@@ -674,9 +674,12 @@
       }
       return `<li><label><input type="checkbox" data-todo="${days}"${planDone.has(days)?' checked':''}><span><time${datetime}>${label}</time>${text}</span></label></li>`;
     }).join('');
+    const count=(n,k) => (n>1?n+' × ':'')+(has(X,k)?X[k][0]:esc(k));
+    // Whatever the shown price does not cover gets its own line, also when the plan is shared or printed.
+    const extra=open() ? '' : (single() ? others().map(k=>count(S.mo[k],k)) : ph().map(k=>count(S.it[k],k))).join(', ');
     const summary=(single() ? [
       'Abholung einzelner Möbel',
-      pieceList(),
+      extra ? known().map(k=>count(S.mo[k],k)).join(', ') : pieceList(),
       ad('a'),
       floorText('von','vl'),
       dateText(S.dat)
@@ -685,9 +688,9 @@
       ad('a'),
       `${nm('ob')}, ${nm('fl').toLowerCase()}`,
       flat()?floorText('von','vl'):'',
-      [...ex(),...ph()].map(k=>(S.it[k]>1?S.it[k]+' × ':'')+(has(X,k)?X[k][0]:esc(k))).join(', '),
+      (extra ? ex() : [...ex(),...ph()]).map(k=>count(S.it[k],k)).join(', '),
       dateText(S.dat)
-    ]).filter(Boolean);
+    ]).concat(extra ? 'Noch nicht im Richtpreis: '+extra : '').filter(Boolean);
     return `<details class="plan"><summary>${planTitle()}</summary><div class="plan-body">
       <p>${summary.join('<br>')}</p>
       <h2>Ihre nächsten Schritte</h2>
@@ -733,12 +736,13 @@
 
   function requestPage() {
     return `${stepTitle()}
-      <p class="step-note"><strong>Unsere Seite ist noch im Aufbau.</strong> Anfragen werden noch nicht verschickt.</p>
+      ${LIVE?'':'<p class="step-note"><strong>Unsere Seite ist noch im Aufbau.</strong> Anfragen werden noch nicht verschickt.</p>'}
       <form id="request-form">
         <div class="request-summary">
           <span><small>Wunschtermin</small><strong>${S.dat?dateText(S.dat):'Noch offen'}</strong></span>
           <button type="button" class="text-button" data-request-date>Termin ändern</button>
         </div>
+        ${directRequest && ready() ? `<p class="hint" style="margin:0 0 16px">Ihre Angaben aus dem Preisrechner schicken wir mit (${esc(placeName(S.a))}).</p>` : ''}
         <label class="field">Name<input type="text" id="contact-name" name="name" autocomplete="name" required maxlength="100" value="${esc(contact.name)}"></label>
         <label class="field">Telefon oder E-Mail<input type="text" id="contact-reach" name="kontakt" autocomplete="off" required maxlength="150" value="${esc(contact.reach)}"></label>
         <h2 class="subheading">Wie möchten Sie uns alles zeigen?</h2>
@@ -747,15 +751,66 @@
         </div>
         <div id="photo-fields"${contact.mode==='Fotos'?'':' hidden'}>
           <input type="file" id="photos" class="photo-input" accept="image/*" multiple aria-describedby="photo-count">
-          <label class="photo-button" for="photos">${icon('camera')}<span>Fotos auswählen<small id="photo-count" role="status">Optional, mehrere möglich</small></span></label>
+          <label class="photo-button" for="photos">${icon('camera')}<span>Fotos auswählen<small id="photo-count" role="status">${photoText()}</small></span></label>
         </div>
         <label class="quote-check"><input type="checkbox" id="contact-quote" name="kostenvoranschlag"${contact.quote?' checked':''}><span>Ich brauche einen schriftlichen Kostenvoranschlag<small>Zum Beispiel für Erben, Betreuung oder Sozialamt</small></span></label>
         <label class="field">Möchten Sie uns noch etwas sagen? <em>(optional)</em>
           <textarea id="contact-notes" maxlength="1500" placeholder="z. B. enge Treppe, Schlüssel beim Nachbarn">${esc(contact.notes)}</textarea>
         </label>
         <p class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg><span>Ihre Anfrage geht nur an uns, nicht an andere Firmen.</span></p>
-        <button type="submit" class="main-button full">Anfrage abschicken${arrow()}</button>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+        <p class="send-error" id="send-error" role="alert" hidden></p>
+        <button type="submit" class="main-button full" id="send">Anfrage abschicken${arrow()}</button>
       </form>`;
+  }
+
+  const photoText = () => {
+    const n=photoFiles.length;
+    return n ? (n===1?'1 Foto ausgewählt':n+' Fotos ausgewählt') : LIVE ? 'Optional, bis zu 12' : 'Optional, mehrere möglich';
+  };
+  // Smaller copy of a photo. Place and camera data of the original are not sent.
+  async function smallPhoto(file) {
+    const image=await createImageBitmap(file,{imageOrientation:'from-image'});
+    const k=Math.min(1,1600/Math.max(image.width,image.height));
+    const c=document.createElement('canvas');
+    c.width=Math.round(image.width*k);
+    c.height=Math.round(image.height*k);
+    c.getContext('2d').drawImage(image,0,0,c.width,c.height);
+    return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('Foto')),'image/jpeg',.78));
+  }
+  function requestRows() {
+    const box=document.createElement('div');
+    box.innerHTML=answerRows();
+    const names={'Was soll weg?':'Objekt','Wie voll ist es?':'Füllstand'};
+    return Array.from(box.children,row=>{
+      const small=row.querySelector('small'), label=small.textContent;
+      small.remove();
+      return [names[label]||label,row.querySelector('span').textContent.trim()];
+    });
+  }
+  async function sendRequest(form) {
+    const button=$('send'), error=$('send-error');
+    button.disabled=true;
+    error.hidden=true;
+    try {
+      const body=new FormData();
+      body.set('website',form.elements.website.value);
+      body.set('daten',JSON.stringify({
+        name:contact.name.trim(),reach:contact.reach.trim(),mode:contact.mode,quote:contact.quote,notes:contact.notes,
+        service:single()?'Abholung einzelner Möbel':'Entrümpelung',date:S.dat==='x'?'':S.dat||'',price:ready()?currentPrice():'',rows:ready()?requestRows():[]
+      }));
+      if (contact.mode==='Fotos') for (const file of photoFiles) {
+        try {body.append('foto',await smallPhoto(file),'foto.jpg');} catch (_) {}
+      }
+      const answer=await fetch('/api/anfrage',{method:'POST',body});
+      if (!answer.ok) throw new Error((await answer.json().catch(()=>({}))).error||'');
+      photoFiles=[];
+      navigate('done');
+    } catch (e) {
+      error.textContent=(e.message && !/fetch/i.test(e.message) ? e.message+' ' : '')+'Ihre Anfrage wurde nicht verschickt. Bitte versuchen Sie es noch einmal.';
+      error.hidden=false;
+      button.disabled=false;
+    }
   }
 
   async function sharePlan() {
@@ -778,6 +833,10 @@
   }
 
   function confirmationPage() {
+    if (LIVE) return `<div class="confirm">${icon('home')}${stepTitle()}
+      <p>Vielen Dank! Wir sehen uns alles an und melden uns mit einem Festpreis bei Ihnen. Ein Termin ist noch nicht vereinbart.</p>
+      <button class="main-button" type="button" id="restart">Zur Startseite${arrow()}</button>
+    </div>`;
     return `<div class="confirm">${icon('home')}${stepTitle()}
       <p>Ihre Angaben sind vollständig. Unsere Seite ist aber noch im Aufbau, deshalb haben wir Ihre Anfrage nicht erhalten. Ein Termin ist nicht vereinbart.</p>
       <button class="main-button" type="button" id="restart">Zur Startseite${arrow()}</button>
@@ -1094,8 +1153,8 @@
     }
     if (t.id==='contact-quote') contact.quote=t.checked;
     if (t.id==='photos') {
-      const n=t.files.length;
-      $('photo-count').textContent=n ? (n===1?'1 Foto ausgewählt':n+' Fotos ausgewählt') : 'Optional, mehrere möglich';
+      photoFiles=[...t.files].slice(0,12);
+      $('photo-count').textContent=photoText();
     }
   });
 
@@ -1187,6 +1246,7 @@
       S=initialState();
       completed=new Set();
       planDone=new Set();
+      photoFiles=[];
       contact.name='';contact.reach='';contact.notes='';contact.mode='Fotos';contact.quote=false;
       otherText='';
       directRequest=false;
@@ -1239,7 +1299,8 @@
       const phone=/^[+()0-9\s./-]+$/.test(value) && value.replace(/\D/g,'').length>=5;
       reach.setCustomValidity(email||phone?'':'Bitte geben Sie eine Telefonnummer oder E-Mail-Adresse ein.');
       if (!form.reportValidity()) return;
-      navigate('done');
+      if (LIVE) sendRequest(form);
+      else navigate('done');
     }
   });
 

@@ -1,4 +1,4 @@
-export const metadata = { title: "Seite nicht gefunden | DaheimUmzug" };
+export const metadata = { title: "Seite nicht gefunden | Was soll weg?" };
 
 export default function NotFound() {
   return (
