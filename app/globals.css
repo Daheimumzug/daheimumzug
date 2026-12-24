@@ -143,6 +143,20 @@ svg{display:block;max-width:100%}
 .live-card b{display:flex;gap:8px;margin-top:10px}
 .live-card em{font:650 .86rem/1 var(--body);padding:10px 14px;border-radius:9px;border:1.5px solid var(--ink);background:var(--white)}
 .live-card em:first-child{background:var(--yellow)}
+.compares{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:34px}
+.compare-frame{--cut:50%;position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:20px;border:1.5px solid var(--ink);background:var(--wash)}
+.compare-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.compare-after{clip-path:inset(0 0 0 var(--cut))}
+.compare-tag{position:absolute;top:14px;left:14px;padding:6px 13px;border-radius:99px;background:var(--white);font:650 .86rem/1.3 var(--body)}
+.compare-tag-after{left:auto;right:14px;background:var(--yellow)}
+.compare-line{position:absolute;top:0;bottom:0;left:var(--cut);width:3px;margin-left:-1.5px;background:var(--white)}
+.compare-line i{position:absolute;top:50%;left:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--white);border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;gap:2px}
+.compare-line svg{width:15px;height:15px}
+.compare-line svg:first-child{transform:rotate(180deg)}
+.compare-frame input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.compare-frame:has(input:focus-visible){outline:3px solid var(--petrol);outline-offset:4px}
+.compare figcaption{margin-top:12px;font:700 1.12rem/1.3 var(--display)}
+.ai-note{margin-top:18px;color:var(--muted);font-size:.92rem}
 .process-wrap{background:#E8F0F1}
 .process-wrap .section{border-top:0}
 .process{display:grid;grid-template-columns:repeat(3,1fr);gap:38px;margin-top:45px;list-style:none;padding:0}
@@ -410,6 +424,7 @@ textarea{resize:vertical;min-height:110px}
   .inclusion h3{font-size:1.04rem;line-height:1.4;margin:0 0 4px}
   .inclusion h3 span{display:inline;font-size:.82rem}
   .inclusion p{font-size:.9rem;line-height:1.5}
+  .compares{grid-template-columns:1fr;gap:22px}
   .process{grid-template-columns:1fr;gap:0;margin-top:18px}
   .process li{display:grid;grid-template-columns:60px 1fr;column-gap:15px;padding:20px 0;border-bottom:1px solid #C3D7DA}
   .process li:last-child{border-bottom:0;padding-bottom:0}

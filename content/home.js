@@ -1304,6 +1304,8 @@
     }
   });
 
+  document.querySelectorAll('.compare input').forEach(r=>r.addEventListener('input',()=>r.parentNode.style.setProperty('--cut',r.value+'%')));
+
   window.addEventListener('resize',fitScene,{passive:true});
 
   try {
